@@ -32,7 +32,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
       <PageTitle title="Workers">
         {canEdit && <Link className="btn" href="/workers/new">Add worker</Link>}
       </PageTitle>
-      <Notice error={error ? (error.message.includes("does not exist") ? "Run 0012_workers.sql in Supabase first." : error.message) : typeof sp.error === "string" ? sp.error : undefined}
+      <Notice error={error ? ((error.message.includes("does not exist") || error.message.includes("schema cache")) ? "The Workers page needs a one-time database update: run 0012_workers.sql in Supabase (SQL Editor)." : error.message) : typeof sp.error === "string" ? sp.error : undefined}
         message={typeof sp.message === "string" ? sp.message : undefined} />
       <p className="mb-4 text-sm text-gray-600">
         Workers clock in and out on the fingerprint scanner with their own ID. They are paid by the hour, separately from the students.

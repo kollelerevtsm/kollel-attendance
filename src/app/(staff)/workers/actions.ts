@@ -13,7 +13,7 @@ const go = (path: string, k: "error" | "message", m: string) => redirect(`${path
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 const MISSING_TABLE = "Run 0012_workers.sql in Supabase first.";
-const friendly = (m: string) => (m.includes("workers") && m.includes("does not exist") ? MISSING_TABLE : m.includes("workers_pin_key") ? "That scanner ID is already used." : m);
+const friendly = (m: string) => (m.includes("workers") && (m.includes("does not exist") || m.includes("schema cache")) ? MISSING_TABLE : m.includes("workers_pin_key") ? "That scanner ID is already used." : m);
 
 function fields(fd: FormData) {
   const g = (k: string) => String(fd.get(k) ?? "").trim();
