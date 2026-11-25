@@ -13,6 +13,8 @@ export interface Settings {
   base_rate: number;
   test_rate: number;
   pay_period: PayPeriod;
+  /** Pay period for workers (cleaning etc.), separate from the students. */
+  worker_pay_period?: "weekly" | "biweekly" | "monthly";
   session_weekdays: number[]; // 0 = Sunday
   timezone: string;
   off_holidays?: string[];

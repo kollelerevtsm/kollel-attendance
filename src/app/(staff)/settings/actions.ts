@@ -31,6 +31,8 @@ export async function saveSettings(formData: FormData) {
   if (weekdays.length === 0) fail("Choose at least one session night.");
   const payPeriod = g("pay_period");
   if (!["weekly", "biweekly", "monthly", "test"].includes(payPeriod)) fail("Choose a pay period.");
+  const workerPayPeriod = g("worker_pay_period");
+  if (workerPayPeriod && !["weekly", "biweekly", "monthly"].includes(workerPayPeriod)) fail("Choose the workers' pay period.");
 
   const offHolidays = formData.getAll("off_holidays").map(String);
   const claimDays = Number(g("test_claim_days") || 0);
@@ -57,11 +59,12 @@ export async function saveSettings(formData: FormData) {
     base_rate: base,
     test_rate: test,
     pay_period: payPeriod,
+    ...(workerPayPeriod ? { worker_pay_period: workerPayPeriod } : {}),
     session_weekdays: weekdays.sort(),
     updated_by: me.id,
   };
   const { error } = await supabase.from("settings").update(update).eq("id", 1);
-  if (error) fail(error.message);
+  if (error) fail(error.message.includes("worker_pay_period") ? "Run 0012_workers.sql in Supabase first." : error.message);
   await supabase.from("audit_log").insert({ user_id: me.id, action: "settings.update", details: update });
   revalidatePath("/", "layout");
   redirect(`/settings?message=${encodeURIComponent("Settings saved.")}`);

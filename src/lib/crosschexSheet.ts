@@ -36,11 +36,18 @@ export function crossChexRows(students: CrossChexStudent[]): CrossChexRow[] {
   return rows;
 }
 
-export async function buildCrossChexWorkbook(students: CrossChexStudent[], department: string): Promise<Buffer> {
+export interface CrossChexWorker { first_name: string; last_name: string; pin: string; job?: string | null; phone?: string | null; start_date?: string | null }
+
+/** One CrossChex employee per worker (no test ID). */
+export function crossChexWorkerRows(workers: CrossChexWorker[]): CrossChexRow[] {
+  return workers.map((w) => ({ first: w.first_name ?? "", last: w.last_name, workNo: w.pin, position: w.job || "Worker", hireDate: w.start_date ?? null, tel: w.phone ?? "" }));
+}
+
+export async function buildCrossChexWorkbook(students: CrossChexStudent[], department: string, workers: CrossChexWorker[] = []): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Sheet1");
   ws.addRow([...CROSSCHEX_COLUMNS]).font = { bold: true };
-  for (const r of crossChexRows(students)) {
+  for (const r of [...crossChexRows(students), ...crossChexWorkerRows(workers)]) {
     ws.addRow([
       r.first, r.last, r.workNo, department, r.position,
       r.hireDate ? new Date(`${r.hireDate}T00:00:00Z`) : null,

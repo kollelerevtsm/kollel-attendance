@@ -11,7 +11,11 @@ import { addDays, localParts, normalizePin, testOpenOn } from "./rules";
 export async function ingestScans(scans: ScanRecord[], supabase: SupabaseClient, source: "webhook" | "api_sync" = "webhook"): Promise<{ saved: number; testTakers: number }> {
   if (scans.length === 0) return { saved: 0, testTakers: 0 };
   const settings = await getSettings(supabase);
-  const { data: students } = await supabase.from("students").select("id,pin,test_pin");
+  const [{ data: students }, { data: workers }] = await Promise.all([
+    supabase.from("students").select("id,pin,test_pin"),
+    supabase.from("workers").select("id,pin"), // missing table (migration not run yet) just means no workers
+  ]);
+  const workerByPin = new Map((workers ?? []).map((w) => [normalizePin(w.pin as string), w.id as string]));
   const byPin = new Map<string, string>();
   const testPins = new Set<string>();
   for (const s of students ?? []) {
@@ -28,6 +32,7 @@ export async function ingestScans(scans: ScanRecord[], supabase: SupabaseClient,
     external_id: s.external_id,
     user_pin: s.user_pin,
     student_id: byPin.get(normalizePin(s.user_pin)) ?? null,
+    ...(workerByPin.size ? { worker_id: workerByPin.get(normalizePin(s.user_pin)) ?? null } : {}),
     scanned_at: s.scanned_at,
     verify_method: s.verify_method,
     device_serial: s.device_serial,

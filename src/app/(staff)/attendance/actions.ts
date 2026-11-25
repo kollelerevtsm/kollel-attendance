@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/data";
 import { recalculate } from "@/lib/attendance";
 import { isPaidNight } from "@/lib/locks";
-import { addDays, zonedTimeToDate } from "@/lib/rules";
+import { addDays, normalizePin, zonedTimeToDate } from "@/lib/rules";
 import { weekStartOf } from "@/lib/engine";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pullFromCrossChex } from "@/lib/pull";
@@ -115,15 +115,15 @@ export async function clearFix(formData: FormData) {
 export async function addManualScan(formData: FormData) {
   const me = await requireRole(...MANAGERS);
   const night = String(formData.get("night"));
-  const pin = String(formData.get("pin") ?? "").trim();
+  const pin = normalizePin(String(formData.get("pin") ?? "").trim());
   const time = String(formData.get("time") ?? "").trim();
   const back = `/attendance/night/${night}`;
-  if (!/^\d{4,10}$/.test(pin) || !isTime(time)) redirect(`${back}?error=${encodeURIComponent("Enter a PIN and a time like 20:30.")}`);
+  if (!/^\d{3,12}$/.test(pin) || !isTime(time)) redirect(`${back}?error=${encodeURIComponent("Enter a PIN and a time like 20:30.")}`);
   const err = await prepareEdit(night, me.id);
   if (err) redirect(`${back}?error=${encodeURIComponent(err)}`);
   const { timezone } = await getSettings();
   const supabase = await createClient();
-  const { data: student } = await supabase.from("students").select("id").eq("pin", pin).maybeSingle();
+  const { data: student } = await supabase.from("students").select("id").or(`pin.eq.${pin},test_pin.eq.${pin}`).maybeSingle();
   const { error } = await supabase.from("scans").insert({
     user_pin: pin,
     student_id: student?.id ?? null,

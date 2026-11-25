@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays, ClipboardCheck, GraduationCap, LayoutDashboard, Settings, ShieldCheck, Users, Wallet, type LucideIcon,
+  BrushCleaning, CalendarDays, ClipboardCheck, GraduationCap, LayoutDashboard, Settings, ShieldCheck, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 
 type Role = "admin" | "principal" | "payroll" | "student";
@@ -24,6 +24,7 @@ const GROUPS: { label?: string; items: Item[] }[] = [
     label: "People",
     items: [
       { href: "/students", label: "Students", icon: Users, roles: STAFF },
+      { href: "/workers", label: "Workers", icon: BrushCleaning, roles: STAFF },
       { href: "/staff", label: "Staff logins", icon: ShieldCheck, roles: ["admin"] },
     ],
   },

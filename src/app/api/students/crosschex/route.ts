@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
   const { data } = await supabase
     .from("students").select("first_name,last_name,pin,test_pin,phone,start_date")
     .eq("active", true).order("last_name").order("first_name");
-  const buf = await buildCrossChexWorkbook(data ?? [], department);
+  const { data: workers } = await supabase.from("workers").select("first_name,last_name,pin,job,phone,start_date").eq("active", true);
+  const buf = await buildCrossChexWorkbook(data ?? [], department, workers ?? []);
   return new NextResponse(new Uint8Array(buf), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -3,12 +3,17 @@ import { amountInWords, micrFields, micrRightEdge, type CheckSettings } from "@/
 const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const usDate = (d: string) => { const [y, m, day] = d.split("-"); return `${m}/${day}/${y}`; };
 
-export interface Check { number: number | string; date: string; payee: string; amount: number; base_nights: number; test_nights: number }
+export interface Check {
+  number: number | string; date: string; payee: string; amount: number;
+  base_nights?: number; test_nights?: number;
+  /** Stub lines instead of the night counts, e.g. [["Hours", "12:30"]]. */
+  lines?: [string, string][];
+}
 
 /** One letter-size page: the check on top (3.5 in) and two stubs. Styles in app/print/checks/[period]/checks.css. */
-export function CheckSheet({ c, cs, periodLabel }: { c: Check; cs: CheckSettings; periodLabel: string }) {
+export function CheckSheet({ c, cs, periodLabel, memo: memoOverride }: { c: Check; cs: CheckSettings; periodLabel: string; memo?: string }) {
   const blank = cs.stock === "blank";
-  const memo = cs.memo || `Kollel ${periodLabel}`;
+  const memo = memoOverride || cs.memo || `Kollel ${periodLabel}`;
   const micr = micrFields(c.number, cs.routing_number, cs.account_number);
   const stub = (
     <>
@@ -22,8 +27,12 @@ export function CheckSheet({ c, cs, periodLabel }: { c: Check; cs: CheckSettings
       </div>
       <table className="mt-4 w-full text-left">
         <tbody>
-          {c.base_nights > 0 && <tr><td className="py-0.5">Nights at the regular rate</td><td className="text-right">{c.base_nights}</td></tr>}
-          {c.test_nights > 0 && <tr><td className="py-0.5">Nights at the בחינה rate</td><td className="text-right">{c.test_nights}</td></tr>}
+          {c.lines ? c.lines.map(([k, v]) => <tr key={k}><td className="py-0.5">{k}</td><td className="text-right">{v}</td></tr>) : (
+            <>
+              {(c.base_nights ?? 0) > 0 && <tr><td className="py-0.5">Nights at the regular rate</td><td className="text-right">{c.base_nights}</td></tr>}
+              {(c.test_nights ?? 0) > 0 && <tr><td className="py-0.5">Nights at the בחינה rate</td><td className="text-right">{c.test_nights}</td></tr>}
+            </>
+          )}
           <tr className="border-t font-semibold"><td className="pt-1">Total</td><td className="pt-1 text-right">${money(c.amount)}</td></tr>
         </tbody>
       </table>

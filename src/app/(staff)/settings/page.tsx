@@ -88,6 +88,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 <option value="test">בחינה to בחינה (test to test)</option>
               </select>
             </div>
+            <div>
+              <label className="label" htmlFor="worker_pay_period">Workers&apos; pay period</label>
+              <select className="input" id="worker_pay_period" name="worker_pay_period" defaultValue={s.worker_pay_period ?? "weekly"}>
+                <option value="weekly">Weekly</option>
+                <option value="biweekly">Every two weeks</option>
+                <option value="monthly">Monthly</option>
+              </select>
+              <p className="mt-1 text-xs text-gray-500">For cleaning and other hourly workers. Their hourly pay is set on each worker.</p>
+            </div>
           </div>
           <div className="max-w-md">
             <label className="label" htmlFor="test_claim_days">Days after a test that it can still be claimed</label>
