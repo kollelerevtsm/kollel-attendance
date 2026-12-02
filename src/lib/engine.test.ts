@@ -147,3 +147,25 @@ describe("test-to-test pay periods", () => {
     expect(testPeriods(["2026-11-15"], "2026-11-20", null, 5)).toEqual([{ start: "2026-11-15", end: "2026-11-20" }]);
   });
 });
+
+describe("start date", () => {
+  it("counts a student who scanned on the night before his start date", () => {
+    const rows = buildRows({
+      nights: ["2026-12-01"],
+      students: [{ id: "n", pin: "555", active: true, start_date: "2026-12-02" }],
+      scans: [
+        { student_id: null, user_pin: "555", scanned_at: "2026-12-02T01:25:00Z" },
+        { student_id: null, user_pin: "555", scanned_at: "2026-12-02T02:35:00Z" },
+      ],
+      testDates: [], takers: [], manual: new Map(), settings,
+    });
+    expect(rows.map((r) => r.status)).toEqual(["paid"]);
+  });
+  it("still skips nights before the start date with no scans", () => {
+    const rows = buildRows({
+      nights: ["2026-12-01"], students: [{ id: "n", pin: "555", active: true, start_date: "2026-12-02" }],
+      scans: [], testDates: [], takers: [], manual: new Map(), settings,
+    });
+    expect(rows).toHaveLength(0);
+  });
+});

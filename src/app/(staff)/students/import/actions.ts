@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getSettings, todayIn } from "@/lib/data";
 import { parseRows, planImport, readSpreadsheet, type ImportPlanRow, type SheetStudent } from "@/lib/studentSheet";
 
 export interface PreviewState {
@@ -55,13 +56,14 @@ export async function applyImport(_prev: PreviewState, formData: FormData): Prom
   // Plan again against the current list, in case it changed since the preview.
   const plan = planImport(parsed, await existingStudents());
   const supabase = await createClient();
+  const today = todayIn((await getSettings()).timezone);
   let added = 0, updated = 0;
   const failed: string[] = [];
 
   for (const row of plan) {
     if (row.action === "error" || !row.data) continue;
     const { start_date, ...rest } = row.data;
-    const values = { ...rest, ...(start_date ? { start_date } : {}), ...(row.action === "add" ? { test_pin: `9${rest.pin}` } : {}) };
+    const values = { ...rest, ...(start_date ? { start_date } : row.action === "add" ? { start_date: today } : {}), ...(row.action === "add" ? { test_pin: `9${rest.pin}` } : {}) };
     const { error } = row.action === "add"
       ? await supabase.from("students").insert(values)
       : await supabase.from("students").update(values).eq("id", row.id!);

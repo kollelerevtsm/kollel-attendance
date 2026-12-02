@@ -1,7 +1,7 @@
 // Turns scans into one attendance row per student per session night.
 // Pure function: the database loading/saving lives in attendance.ts.
 
-import { addDays, computeNight, normalizePin, testRateApplies, weekday, type NightStatus, type PayPeriod, type Settings } from "./rules";
+import { addDays, computeNight, normalizePin, zonedTimeToDate, testRateApplies, weekday, type NightStatus, type PayPeriod, type Settings } from "./rules";
 
 export interface EngineStudent {
   id: string;
@@ -67,7 +67,7 @@ export function buildRows(input: {
   const scansByStudent = new Map<string, Date[]>();
   for (const sc of scans) {
     if (testPins.has(sc.user_pin)) continue; // a test-finger scan only marks the test; it is not a clock-in or clock-out
-    const id = sc.student_id ?? byPin.get(sc.user_pin);
+    const id = sc.student_id ?? byPin.get(normalizePin(sc.user_pin));
     if (!id) continue;
     scansByStudent.set(id, [...(scansByStudent.get(id) ?? []), new Date(sc.scanned_at)]);
   }
@@ -79,11 +79,19 @@ export function buildRows(input: {
   }
   const testDateSet = new Set(testDates);
 
+  const scannedOn = (id: string, night: string, tz: string) => {
+    const from = zonedTimeToDate(night, "12:00", tz).getTime();
+    const to = zonedTimeToDate(addDays(night, 1), "12:00", tz).getTime();
+    return (scansByStudent.get(id) ?? []).some((d) => d.getTime() >= from && d.getTime() < to);
+  };
+
   const rows: AttendanceRow[] = [];
   for (const night of nights) {
     const rules = input.rulesFor ? input.rulesFor(night) : settings;
     for (const s of students) {
-      if (!s.active || s.start_date > night) continue;
+      if (!s.active) continue;
+      // Before his start date he isn't expected, but if he scanned that night he still counts.
+      if (s.start_date > night && !scannedOn(s.id, night, rules.timezone)) continue;
       const took = tookByStudent.get(s.id) ?? new Set<string>();
       const fix = manual.get(rowKey(s.id, night));
       const testRateActive = testRateApplies(night, testDates, took);

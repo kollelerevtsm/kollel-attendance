@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getSettings, todayIn } from "@/lib/data";
 import { choosePin, normalizePin, testPinFor } from "@/lib/rules";
 
 function fields(formData: FormData) {
@@ -59,7 +60,7 @@ export async function createStudent(formData: FormData) {
 
   const { data, error } = await supabase
     .from("students")
-    .insert({ ...f, active: true, pin: pin.pin, test_pin: testPinFor(pin.pin) })
+    .insert({ ...f, start_date: f.start_date ?? todayIn((await getSettings()).timezone), active: true, pin: pin.pin, test_pin: testPinFor(pin.pin) })
     .select("id")
     .single();
   if (error) back("/students/new", friendly(error.message));
