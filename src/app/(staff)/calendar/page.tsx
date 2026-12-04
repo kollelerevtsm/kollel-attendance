@@ -102,9 +102,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         {canEdit && (
           <form action={updateDay} className="ml-auto flex flex-wrap items-center gap-2">
             <input type="hidden" name="op" value="test_many" />
-            <input className="input w-40 py-1" type="date" name="days" required min={today} aria-label="Test date" />
-            <input className="input w-40 py-1" type="date" name="days" min={today} aria-label="Another test date" />
-            <input className="input w-40 py-1" type="date" name="days" min={today} aria-label="Another test date" />
+            <input className="input w-40 py-1" type="date" name="days" required aria-label="Test date" />
+            <input className="input w-40 py-1" type="date" name="days" aria-label="Another test date" />
+            <input className="input w-40 py-1" type="date" name="days" aria-label="Another test date" />
             <button className="btn-secondary px-3 py-1" type="submit">Add test dates</button>
           </form>
         )}
