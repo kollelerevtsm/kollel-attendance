@@ -53,6 +53,12 @@ async function prepareEdit(night: string, userId: string): Promise<string | null
   return null;
 }
 
+/** Where to go after a fix: the page it was made from (the night page, or a student's report). */
+function safeBack(formData: FormData, fallback: string): string {
+  const b = String(formData.get("back") ?? "");
+  return b.startsWith("/") && !b.startsWith("//") ? b : fallback;
+}
+
 export async function saveFix(formData: FormData) {
   const me = await requireRole(...MANAGERS);
   const night = String(formData.get("night"));
@@ -60,14 +66,14 @@ export async function saveFix(formData: FormData) {
   const inT = String(formData.get("clock_in") ?? "").trim();
   const outT = String(formData.get("clock_out") ?? "").trim();
   const note = String(formData.get("note") ?? "").trim();
-  const back = `/attendance/night/${night}`;
+  const back = safeBack(formData, `/attendance/night/${night}`);
   if (!isDate(night)) throw new Error("Bad date");
-  if ((inT && !isTime(inT)) || (outT && !isTime(outT))) redirect(`${back}?error=${encodeURIComponent("Enter times like 20:30.")}`);
-  if (!inT && !outT) redirect(`${back}?error=${encodeURIComponent("Enter a clock-in or clock-out time.")}`);
-  if (!note) redirect(`${back}?error=${encodeURIComponent("Please give a reason for the fix.")}`);
+  if ((inT && !isTime(inT)) || (outT && !isTime(outT))) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("Enter times like 20:30.")}`);
+  if (!inT && !outT) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("Enter a clock-in or clock-out time.")}`);
+  if (!note) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("Please give a reason for the fix.")}`);
 
   const err = await prepareEdit(night, me.id);
-  if (err) redirect(`${back}?error=${encodeURIComponent(err)}`);
+  if (err) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(err)}`);
 
   const { timezone } = await getSettings();
   const supabase = await createClient();
@@ -88,20 +94,20 @@ export async function saveFix(formData: FormData) {
         manual_note: note, edited_by: me.id, edited_at: fix.edited_at,
       }).eq("student_id", studentId).eq("night", night)
     : await supabase.from("attendance_nights").insert(fix);
-  if (error) redirect(`${back}?error=${encodeURIComponent(error.message)}`);
+  if (error) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
   await supabase.from("audit_log").insert({ user_id: me.id, action: "attendance.fix", details: { night, studentId, inT, outT, note } });
   await recalculate(night, night);
   revalidatePath("/attendance");
-  redirect(`${back}?message=${encodeURIComponent("Fix saved.")}`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}message=${encodeURIComponent("Fix saved.")}`);
 }
 
 export async function clearFix(formData: FormData) {
   const me = await requireRole(...MANAGERS);
   const night = String(formData.get("night"));
   const studentId = String(formData.get("student_id"));
-  const back = `/attendance/night/${night}`;
+  const back = safeBack(formData, `/attendance/night/${night}`);
   const err = await prepareEdit(night, me.id);
-  if (err) redirect(`${back}?error=${encodeURIComponent(err)}`);
+  if (err) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(err)}`);
   const supabase = await createClient();
   await supabase.from("attendance_nights")
     .update({ manual_clock_in: null, manual_clock_out: null, manual_note: null, edited_by: null, edited_at: null })
@@ -109,7 +115,7 @@ export async function clearFix(formData: FormData) {
   await supabase.from("audit_log").insert({ user_id: me.id, action: "attendance.clear_fix", details: { night, studentId } });
   await recalculate(night, night);
   revalidatePath("/attendance");
-  redirect(`${back}?message=${encodeURIComponent("Fix removed.")}`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}message=${encodeURIComponent("Fix removed.")}`);
 }
 
 export async function addManualScan(formData: FormData) {
@@ -118,9 +124,9 @@ export async function addManualScan(formData: FormData) {
   const pin = normalizePin(String(formData.get("pin") ?? "").trim());
   const time = String(formData.get("time") ?? "").trim();
   const back = `/attendance/night/${night}`;
-  if (!/^\d{3,12}$/.test(pin) || !isTime(time)) redirect(`${back}?error=${encodeURIComponent("Enter a PIN and a time like 20:30.")}`);
+  if (!/^\d{3,12}$/.test(pin) || !isTime(time)) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("Enter a PIN and a time like 20:30.")}`);
   const err = await prepareEdit(night, me.id);
-  if (err) redirect(`${back}?error=${encodeURIComponent(err)}`);
+  if (err) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(err)}`);
   const { timezone } = await getSettings();
   const supabase = await createClient();
   const { data: student } = await supabase.from("students").select("id").or(`pin.eq.${pin},test_pin.eq.${pin}`).maybeSingle();
@@ -130,11 +136,11 @@ export async function addManualScan(formData: FormData) {
     scanned_at: zonedTimeToDate(night, time, timezone).toISOString(),
     source: "manual",
   });
-  if (error) redirect(`${back}?error=${encodeURIComponent(error.message)}`);
+  if (error) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
   await supabase.from("audit_log").insert({ user_id: me.id, action: "scan.manual", details: { night, pin, time } });
   await recalculate(night, night);
   revalidatePath("/attendance");
-  redirect(`${back}?message=${encodeURIComponent(student ? "Scan added." : `Scan added, but no student has PIN ${pin}.`)}`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}message=${encodeURIComponent(student ? "Scan added." : `Scan added, but no student has PIN ${pin}.`)}`);
 }
 
 export async function deleteManualScan(formData: FormData) {
@@ -143,13 +149,13 @@ export async function deleteManualScan(formData: FormData) {
   const id = String(formData.get("scan_id"));
   const back = `/attendance/night/${night}`;
   const err = await prepareEdit(night, me.id);
-  if (err) redirect(`${back}?error=${encodeURIComponent(err)}`);
+  if (err) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(err)}`);
   const supabase = await createClient();
   await supabase.from("scans").delete().eq("id", id).eq("source", "manual");
   await supabase.from("audit_log").insert({ user_id: me.id, action: "scan.delete", details: { night, id } });
   await recalculate(night, night);
   revalidatePath("/attendance");
-  redirect(`${back}?message=${encodeURIComponent("Scan removed.")}`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}message=${encodeURIComponent("Scan removed.")}`);
 }
 
 export async function pullScansNow(formData: FormData) {
