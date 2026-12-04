@@ -72,7 +72,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
             <tbody>
               {totals.map((t) => (
                 <tr key={t.student_id} className="border-b last:border-0">
-                  <td className="px-4 py-2" dir="auto">{t.name}</td>
+                  <td className="px-4 py-2" dir="auto"><Link className="text-brand-700 hover:underline print:text-inherit print:no-underline" href={`/students/${t.student_id}?period=${periodParam(p)}`}>{t.name}</Link></td>
                   <td className="px-4 py-2 text-right">{t.base_nights}</td>
                   <td className="px-4 py-2 text-right">{t.test_nights}</td>
                   <td className="px-4 py-2 text-right font-medium">${t.amount.toFixed(2)}</td>

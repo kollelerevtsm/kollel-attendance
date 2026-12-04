@@ -71,7 +71,7 @@ export default async function NightPage({ params, searchParams }: PageProps<"/at
           <tbody>
             {sorted.map((r) => (
               <tr key={r.student_id} className="border-b align-top last:border-0" data-search={searchOf.get(r.student_id) ?? ""}>
-                <td className="px-3 py-2 whitespace-nowrap" dir="auto">{nameOf.get(r.student_id)}</td>
+                <td className="px-3 py-2 whitespace-nowrap" dir="auto"><Link className="text-brand-700 hover:underline" href={`/students/${r.student_id}`}>{nameOf.get(r.student_id)}</Link></td>
                 <td className="px-3 py-2">{time(r.clock_in)}</td>
                 <td className="px-3 py-2">{time(r.clock_out)}</td>
                 <td className="px-3 py-2">{r.minutes ?? "—"}</td>
@@ -118,7 +118,7 @@ export default async function NightPage({ params, searchParams }: PageProps<"/at
                 <tr key={s.id} className="border-b last:border-0" data-search={`${sid ? searchOf.get(sid) ?? "" : ""} ${s.user_pin}`}>
                   <td className="px-3 py-2">{time(s.scanned_at)}</td>
                   <td className="px-3 py-2 font-mono">{s.user_pin}</td>
-                  <td className="px-3 py-2" dir="auto">{sid ? nameOf.get(sid) : s.worker_id ? <Link className="text-gray-600 underline" href={`/workers/${s.worker_id}`}>Worker</Link> : <span className="text-red-700">Unknown PIN</span>}</td>
+                  <td className="px-3 py-2" dir="auto">{sid ? <Link className="text-brand-700 hover:underline" href={`/students/${sid}`}>{nameOf.get(sid)}</Link> : s.worker_id ? <Link className="text-gray-600 underline" href={`/workers/${s.worker_id}`}>Worker</Link> : <span className="text-red-700">Unknown PIN</span>}</td>
                   <td className="px-3 py-2">
                     {s.verify_method ?? "—"}
                     {me.role === "admin" && s.raw ? (

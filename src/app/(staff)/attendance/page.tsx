@@ -104,7 +104,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
                 const sum = nights.reduce((acc, n) => acc + Number(byKey.get(`${s.id}|${n}`)?.amount ?? 0), 0);
                 return (
                   <tr key={s.id} className="border-b last:border-0" data-search={`${displayName(s.first_name, s.last_name)} ${s.first_name} ${s.last_name} ${s.pin} ${s.test_pin ?? ""}`}>
-                    <td className="px-3 py-2 whitespace-nowrap" dir="auto">{displayName(s.first_name, s.last_name)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap" dir="auto"><Link className="text-brand-700 hover:underline" href={`/students/${s.id}`}>{displayName(s.first_name, s.last_name)}</Link></td>
                     {nights.map((n) => {
                       const r = byKey.get(`${s.id}|${n}`);
                       return (

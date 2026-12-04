@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search, X } from "lucide-react";
 import { displayName } from "@/lib/names";
@@ -11,6 +12,7 @@ type SortKey = "last" | "first" | "pin" | "test_pin" | "phone" | "email" | "fing
 const cmp = (a: string, b: string) => a.localeCompare(b, ["he", "en"], { numeric: true, sensitivity: "base" });
 
 export function StudentTable({ students }: { students: StudentRow[] }) {
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("last");
   const [desc, setDesc] = useState(false);
@@ -97,7 +99,7 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={s.id} className="border-b last:border-0 hover:bg-gray-50">
+              <tr key={s.id} className="cursor-pointer border-b last:border-0 hover:bg-gray-50" onClick={() => router.push(`/students/${s.id}`)}>
                 <td className="whitespace-nowrap px-4 py-2">
                   <Link className="text-brand-700 hover:underline" href={`/students/${s.id}`} dir="auto">
                     {displayName(s.first_name, s.last_name)}
