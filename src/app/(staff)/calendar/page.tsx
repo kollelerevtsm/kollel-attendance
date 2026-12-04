@@ -213,7 +213,7 @@ function DayEditor({ day, on, row, info, canEdit, closeHref, type, topic, autoDa
     <section className="card mt-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">
-          {formatDate(day, { weekday: "long", month: "long", day: "numeric" })} <span className="font-normal text-gray-600" dir="rtl">· {info.hebrewDate}</span>
+          {formatDate(day, { weekday: "long", month: "long", day: "numeric" })} <span className="font-normal text-gray-600" dir="rtl">· ליל {info.hebrewDate}</span>
         </h2>
         <Link className="text-sm text-gray-500 underline" href={closeHref} scroll={false}>Close</Link>
       </div>

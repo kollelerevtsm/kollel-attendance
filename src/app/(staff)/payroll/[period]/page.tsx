@@ -44,7 +44,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
       </div>
       <p className="mb-4 text-sm">
         Status: <strong>{PERIOD_LABEL[info.status]}</strong>
-        {isPaid && info.paidRow?.paid_at && ` on ${new Date(info.paidRow.paid_at).toLocaleDateString("en-US")}`}
+        {isPaid && info.paidRow?.paid_at && ` on ${formatDate(new Date(info.paidRow.paid_at).toISOString().slice(0, 10))}`}
         {info.status === "needs_approval" && (
           <span className="text-gray-600 print:hidden">
             {" "}· Weeks not approved yet:{" "}

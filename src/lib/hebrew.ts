@@ -145,3 +145,19 @@ export function hebrewMonthRange(param: string | undefined, today: string): Hebr
 export function hebrewDayOfNight(date: string): string {
   return new HDate(toDate(addDays(date, 1))).renderGematriya(true).split(" ")[0];
 }
+
+const WEEKDAY_LETTER = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש״ק"];
+
+/**
+ * A date the way it's said in Yiddish: day of the week and the week's parsha, then the Hebrew date,
+ * e.g. "ב׳ נח, ז׳ חשון" (Monday of parshas Noach). With `year`, the Hebrew year is added.
+ * This is the daytime Hebrew date of that calendar day.
+ */
+export function yiddishDate(iso: string, opts: { year?: boolean; parsha?: boolean } = {}): string {
+  const parts = new HDate(toDate(iso)).renderGematriya(true).split(" ");
+  const year = parts.pop()!;
+  const dayMonth = parts.join(" ");
+  const parsha = parshaOfWeek(iso).replace(/^פרשת /, "");
+  const front = opts.parsha === false ? "" : `${WEEKDAY_LETTER[weekday(iso)]} ${parsha}, `;
+  return `${front}${dayMonth}${opts.year ? ` ${year}` : ""}`;
+}

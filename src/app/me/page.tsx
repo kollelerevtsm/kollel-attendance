@@ -76,7 +76,7 @@ export default async function StudentHome() {
           {upcoming.map((d) => (
             <li key={d} className="flex justify-between gap-3 py-2">
               <span>
-                {formatDate(d)} <span className="text-gray-500" dir="rtl">· {info.get(d)!.hebrewDate}</span>
+                {formatDate(d)} <span className="text-gray-500" dir="rtl">· ליל {info.get(d)!.hebrewDate}</span>
                 {overrides.get(d)?.is_test_date && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Test</span>}
               </span>
               <span className="text-right text-gray-700" dir="auto">{cal.topic(d) ?? ""}</span>
@@ -91,7 +91,7 @@ export default async function StudentHome() {
         <ul className="divide-y text-sm">
           {(nightsDone ?? []).map((n) => (
             <li key={n.night} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="w-28">{formatDate(n.night)}</span>
+              <span className="w-44" dir="rtl">{formatDate(n.night)}</span>
               <span className="text-gray-600">{t(n.clock_in)} – {t(n.clock_out)}</span>
               <StatusChip status={n.status as NightStatus} amount={Number(n.amount)} />
               {n.status !== "paid" && <span className="w-full text-xs text-gray-500">{n.reason}</span>}

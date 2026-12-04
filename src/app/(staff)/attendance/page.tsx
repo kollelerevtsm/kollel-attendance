@@ -55,7 +55,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
       <div className="card mb-4 flex flex-wrap items-center gap-4">
         {approved ? (
           <span className="rounded bg-green-100 px-2 py-1 text-sm text-green-800">
-            Approved {approval ? new Date(approval.approved_at).toLocaleDateString("en-US") : ""}
+            Approved {approval ? formatDate(new Date(approval.approved_at).toISOString().slice(0, 10)) : ""}
           </span>
         ) : (
           <span className="rounded bg-yellow-100 px-2 py-1 text-sm text-yellow-800">Needs approval</span>

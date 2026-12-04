@@ -32,7 +32,7 @@ export default async function Dashboard() {
           <p className="text-sm text-gray-500">Tonight</p>
           <p className="text-xl font-semibold">
             {formatDate(today, { weekday: "long", month: "long", day: "numeric" })}{" "}
-            <span className="text-gray-500" dir="rtl">· {info.hebrewDate}</span>
+            <span className="text-gray-500" dir="rtl">· ליל {info.hebrewDate}</span>
           </p>
           <p className="mt-2">
             {session ? (

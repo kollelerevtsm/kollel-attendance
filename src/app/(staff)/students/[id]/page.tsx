@@ -7,7 +7,6 @@ import { recalculate } from "@/lib/attendance";
 import { listPeriods } from "@/lib/payroll";
 import { displayName } from "@/lib/names";
 import { localParts, minutesToLabel, type NightStatus } from "@/lib/rules";
-import { hebrewDayOfNight } from "@/lib/hebrew";
 import { Notice, PageTitle } from "@/components/Notice";
 import { StatusChip } from "@/components/StatusChip";
 import { StudentForm, type StudentRow } from "../StudentForm";
@@ -94,7 +93,6 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
               <tr key={r.night} className="border-b align-top last:border-0">
                 <td className="whitespace-nowrap px-3 py-2">
                   <Link className="text-brand-700 hover:underline" href={`/attendance/night/${r.night}`}>{formatDate(r.night, { weekday: "short", month: "short", day: "numeric" })}</Link>
-                  <div className="text-xs text-gray-500" dir="rtl">{hebrewDayOfNight(r.night)}</div>
                 </td>
                 <td className="px-3 py-2">{time(r.clock_in)}</td>
                 <td className="px-3 py-2">{time(r.clock_out)}</td>
