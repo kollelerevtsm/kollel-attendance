@@ -268,7 +268,17 @@ export const STATUS_LABEL: Record<NightStatus, string> = {
 export function testOpenOn(night: string, testDates: string[], claimDays: number): string | null {
   let latest: string | null = null;
   for (const t of testDates) if (t <= night && (latest === null || t > latest)) latest = t;
-  return latest !== null && night <= addDays(latest, Math.max(0, claimDays)) ? latest : null;
+  return latest !== null && night <= testClaimEnd(latest, claimDays) ? latest : null;
+}
+
+/**
+ * The last night a test-finger scan still counts for a test: the end of the test's week (Saturday),
+ * or the claim window in Settings if that is longer.
+ */
+export function testClaimEnd(test: string, claimDays: number): string {
+  const weekEnd = addDays(test, 6 - weekday(test));
+  const window = addDays(test, Math.max(0, claimDays));
+  return window > weekEnd ? window : weekEnd;
 }
 
 /** The scanner ID used with a student's "test finger": 9 followed by his PIN. */

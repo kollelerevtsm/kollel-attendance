@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ScanRecord } from "./crosschex";
-import { getSettings } from "./data";
+import { getSettings, todayIn } from "./data";
 import { recalculate } from "./attendance";
-import { addDays, localParts, normalizePin, testOpenOn } from "./rules";
+import { addDays, localParts, normalizePin, testClaimEnd, testOpenOn } from "./rules";
 
 /**
  * Save scans (skipping ones already saved), record test takers who entered their PIN on a test night,
@@ -63,4 +63,42 @@ export async function ingestScans(scans: ScanRecord[], supabase: SupabaseClient,
   const from = [sortedNights[0], ...takers.map((t) => t.test_date)].sort()[0];
   await recalculate(from, sortedNights[sortedNights.length - 1], supabase);
   return { saved: inserted?.length ?? 0, testTakers: takers.length };
+}
+
+/**
+ * A test date was added (or removed) after the fact: find every test-finger scan from that test
+ * through the end of its claim window and mark those students as having taken it, then recalculate.
+ * Removing a test date removes the test takers that came from the scanner (not ones ticked by hand).
+ */
+export async function claimTestScansFor(testDate: string, isTest: boolean, supabase: SupabaseClient) {
+  const settings = await getSettings(supabase);
+  const today = todayIn(settings.timezone);
+  if (!isTest) {
+    await supabase.from("test_takers").delete().eq("test_date", testDate).eq("source", "scanner");
+    await recalculate(testDate, today, supabase);
+    return { testTakers: 0 };
+  }
+  const claimDays = settings.test_claim_days ?? 0;
+  const { data: later } = await supabase.from("calendar_days").select("day").eq("is_test_date", true).gt("day", testDate).order("day").limit(1);
+  let end = testClaimEnd(testDate, claimDays);
+  if (later?.[0] && later[0].day <= end) end = addDays(later[0].day as string, -1); // the next test takes over
+  const { data: students } = await supabase.from("students").select("id,test_pin").not("test_pin", "is", null);
+  const byTestPin = new Map((students ?? []).map((s) => [normalizePin(s.test_pin as string), s.id as string]));
+  const { data: scans } = await supabase
+    .from("scans").select("user_pin,scanned_at,verify_method")
+    .gte("scanned_at", `${addDays(testDate, -1)}T00:00:00Z`).lte("scanned_at", `${addDays(end, 2)}T00:00:00Z`);
+  const ids = new Set<string>();
+  for (const s of scans ?? []) {
+    const night = localParts(new Date(s.scanned_at), settings.timezone).date;
+    if (night < testDate || night > end) continue;
+    const id = byTestPin.get(normalizePin(s.user_pin as string));
+    if (id) ids.add(id);
+  }
+  const takers = [...ids].map((student_id) => ({ test_date: testDate, student_id, source: "scanner" }));
+  if (takers.length) {
+    const { error } = await supabase.from("test_takers").upsert(takers, { onConflict: "test_date,student_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+  await recalculate(testDate, today, supabase);
+  return { testTakers: takers.length };
 }

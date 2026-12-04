@@ -6,6 +6,7 @@ import { getSettings, todayIn } from "@/lib/data";
 import { runScheduleSync } from "@/lib/scheduleSync";
 import { requireRole, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { claimTestScansFor } from "@/lib/ingest";
 
 export async function updateDay(formData: FormData) {
   const me = await requireRole(...MANAGERS);
@@ -46,6 +47,12 @@ export async function updateDay(formData: FormData) {
   const { error } = await supabase.from("calendar_days").upsert(row);
   if (error) throw new Error(error.message);
   await supabase.from("audit_log").insert({ user_id: me.id, action: `calendar.${op}`, details: { day } });
+  // A test date set (or cleared) after the fact: pick up the test-finger scans from that test on.
+  if ((op === "test_on" || op === "test_off") && (existing?.is_test_date ?? false) !== row.is_test_date) {
+    await claimTestScansFor(day, row.is_test_date === true, supabase);
+    revalidatePath("/attendance");
+    revalidatePath("/payroll");
+  }
   revalidatePath("/calendar");
   revalidatePath("/tests");
 }

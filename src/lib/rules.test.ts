@@ -154,14 +154,16 @@ describe("holiday categories", () => {
   });
 });
 
-import { testOpenOn } from "./rules";
+import { testClaimEnd, testOpenOn } from "./rules";
 describe("test claim window", () => {
   const tests = ["2026-11-08", "2026-12-06"];
   it("counts claims within the window for the latest test", () => {
     expect(testOpenOn("2026-11-08", tests, 0)).toBe("2026-11-08");
-    expect(testOpenOn("2026-11-09", tests, 0)).toBeNull();
+    expect(testOpenOn("2026-11-12", tests, 0)).toBe("2026-11-08"); // later the same week still counts
+    expect(testOpenOn("2026-11-15", tests, 0)).toBeNull(); // next week doesn't
     expect(testOpenOn("2026-11-15", tests, 7)).toBe("2026-11-08");
     expect(testOpenOn("2026-11-16", tests, 7)).toBeNull();
+    expect(testClaimEnd("2026-11-11", 0)).toBe("2026-11-14"); // a Wednesday test: through Saturday
     expect(testOpenOn("2026-11-07", tests, 7)).toBeNull();
   });
 });
