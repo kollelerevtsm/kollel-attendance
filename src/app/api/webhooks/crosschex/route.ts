@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { extractScans } from "@/lib/crosschex";
 import { ingestScans } from "@/lib/ingest";
+import { forwardUnmatchedScans } from "@/lib/forward";
 
 // CrossChex Cloud calls this for every scan.
 // Server URL in CrossChex: https://<your site>/api/webhooks/crosschex?key=<CROSSCHEX_WEBHOOK_KEY>
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
   }
   try {
     const result = await ingestScans(scans, supabase);
+    const fwd = await forwardUnmatchedScans(supabase);
+    if (fwd.error) await supabase.from("audit_log").insert({ action: "scans.forward_error", details: { error: fwd.error } });
     return NextResponse.json({ code: "200", msg: "success", ...result });
   } catch (e) {
     await supabase.from("audit_log").insert({ action: "crosschex.webhook_error", details: { error: (e as Error).message } });

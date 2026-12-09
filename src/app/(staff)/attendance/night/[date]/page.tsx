@@ -118,7 +118,7 @@ export default async function NightPage({ params, searchParams }: PageProps<"/at
                 <tr key={s.id} className="border-b last:border-0" data-search={`${sid ? searchOf.get(sid) ?? "" : ""} ${s.user_pin}`}>
                   <td className="px-3 py-2">{time(s.scanned_at)}</td>
                   <td className="px-3 py-2 font-mono">{s.user_pin}</td>
-                  <td className="px-3 py-2" dir="auto">{sid ? <Link className="text-brand-700 hover:underline" href={`/students/${sid}`}>{nameOf.get(sid)}</Link> : s.worker_id ? <Link className="text-gray-600 underline" href={`/workers/${s.worker_id}`}>Worker</Link> : <span className="text-red-700">Unknown PIN</span>}</td>
+                  <td className="px-3 py-2" dir="auto">{sid ? <Link className="text-brand-700 hover:underline" href={`/students/${sid}`}>{nameOf.get(sid)}</Link> : s.worker_id ? <Link className="text-gray-600 underline" href={`/workers/${s.worker_id}`}>Worker</Link> : s.forwarded_at ? <span className="text-gray-500">Sent to bookkeeping</span> : <span className="text-red-700">Unknown PIN</span>}</td>
                   <td className="px-3 py-2">
                     {s.verify_method ?? "—"}
                     {me.role === "admin" && s.raw ? (
