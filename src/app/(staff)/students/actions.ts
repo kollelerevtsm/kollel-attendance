@@ -22,6 +22,7 @@ function fields(formData: FormData) {
     father_in_law_name: s("father_in_law_name"),
     start_date: s("start_date") ?? undefined,
     fingerprint_enrolled: formData.get("fingerprint_enrolled") === "on",
+    ...(formData.has("has_test_finger") ? { test_finger_enrolled: formData.get("test_finger_enrolled") === "on" } : {}),
     active: formData.get("active") === "on",
   };
 }
@@ -32,6 +33,7 @@ function friendly(message: string) {
   if (message.includes("students_email_unique")) return "Another student already uses this email.";
   if (message.includes("students_pin_key")) return "Another student already has this PIN.";
   if (message.includes("students_test_pin_key")) return "Another student already has this test ID.";
+  if (message.includes("test_finger_enrolled")) return "Run 0015_fingerprint_auto.sql in Supabase first.";
   return message;
 }
 

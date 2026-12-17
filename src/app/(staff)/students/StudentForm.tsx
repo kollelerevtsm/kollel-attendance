@@ -12,6 +12,7 @@ export interface StudentRow {
   active: boolean;
   start_date: string;
   fingerprint_enrolled: boolean;
+  test_finger_enrolled?: boolean;
 }
 
 function Field({ name, label, defaultValue, required, type = "text", dir }: {
@@ -66,6 +67,14 @@ export function StudentForm({ student, action, canEdit }: {
           <input type="checkbox" name="fingerprint_enrolled" defaultChecked={student?.fingerprint_enrolled} />
           Fingerprint enrolled on the scanner
         </label>
+        {student && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="hidden" name="has_test_finger" value="1" />
+            <input type="checkbox" name="test_finger_enrolled" defaultChecked={student.test_finger_enrolled} />
+            Test finger (בחינה) enrolled
+          </label>
+        )}
+        <p className="text-xs text-gray-500 sm:col-span-2">These are ticked automatically the first time the scanner sends a scan with his ID (and with his test ID).</p>
         {student && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="active" defaultChecked={student.active} />

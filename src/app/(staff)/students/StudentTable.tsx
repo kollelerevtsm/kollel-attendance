@@ -33,7 +33,7 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
         case "test_pin": return s.test_pin ?? "";
         case "phone": return s.phone ?? "";
         case "email": return s.email ?? "￿";
-        case "fingerprint": return s.fingerprint_enrolled ? "1" : "0";
+        case "fingerprint": return `${s.fingerprint_enrolled ? 1 : 0}${s.test_finger_enrolled ? 1 : 0}`;
       }
     };
     const sorted = [...filtered].sort((a, b) => cmp(key(a), key(b)));
@@ -111,7 +111,10 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
                 <td className="whitespace-nowrap px-4 py-2">{s.phone}</td>
                 <td className="px-4 py-2">{s.email ?? <span className="text-gray-400">—</span>}</td>
                 <td className="px-4 py-2">
-                  {s.fingerprint_enrolled ? <span className="text-green-700">Enrolled</span> : <span className="text-amber-700">Not yet</span>}
+                  <span className="inline-flex gap-1.5 whitespace-nowrap text-xs">
+                    <span className={`rounded px-1.5 py-0.5 ${s.fingerprint_enrolled ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{s.fingerprint_enrolled ? "✓" : "✗"} Regular</span>
+                    <span className={`rounded px-1.5 py-0.5 ${s.test_finger_enrolled ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-500"}`}>{s.test_finger_enrolled ? "✓" : "✗"} בחינה</span>
+                  </span>
                 </td>
               </tr>
             ))}
