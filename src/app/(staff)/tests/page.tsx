@@ -40,7 +40,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
   const nextTest = [...testDates].reverse().find((d) => d > selected);
   const closesOn = addDay(selected, settings.test_claim_days ?? 0);
   const closed = today > closesOn;
-  const locked = closed && me.role !== "admin";
+  const locked = false; // the test sheet can always be changed; the window only limits test-finger scans
 
   return (
     <>
@@ -64,9 +64,9 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
       </p>
       <p className={`mb-4 text-sm ${closed ? "text-gray-600" : "text-green-800"}`}>
         {closed
-          ? `Closed for claims since ${formatDate(addDay(closesOn, 1))}.${me.role === "admin" ? " As admin you can still change it." : ""}`
+          ? `Test-finger scans stopped counting for this test after ${formatDate(closesOn)}. You can still tick or untick anyone here.`
           : (settings.test_claim_days ?? 0) > 0
-            ? `Open for claims until ${formatDate(closesOn)}. Students can also claim it by entering their PIN on the scanner until then.`
+            ? `Open for claims until ${formatDate(closesOn)}. Students can also claim it by scanning their test finger until then. You can tick or untick anyone here at any time.`
             : "Claims are accepted only on the test night."}
       </p>
       <form action={saveTestSheet} className="card space-y-4">
