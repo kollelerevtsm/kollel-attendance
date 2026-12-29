@@ -150,3 +150,39 @@ export async function deleteSpecialPeriod(formData: FormData) {
   revalidatePath("/attendance");
   redirect("/settings#special-dates");
 }
+
+/** New per-night rates (regular and after the test) from a date on. */
+export async function addRateChange(formData: FormData) {
+  const me = await requireRole(...MANAGERS);
+  const from = String(formData.get("effective_from") ?? "");
+  const base = Number(formData.get("base_rate"));
+  const test = Number(formData.get("test_rate"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) fail("Pick the date the new rates start.");
+  if (![base, test].every((n) => Number.isFinite(n) && n >= 0 && n < 10000)) fail("Enter both amounts.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("pay_rates").upsert({ effective_from: from, base_rate: base, test_rate: test, created_by: me.id });
+  if (error) fail(error.message.includes("pay_rates") ? "Run 0016_pay_rates.sql in Supabase first." : error.message);
+  await supabase.from("audit_log").insert({ user_id: me.id, action: "rates.change", details: { from, base, test } });
+  await recalcFrom(from, supabase);
+  revalidatePath("/", "layout");
+  redirect(`/settings?message=${encodeURIComponent(`From ${from}: $${base.toFixed(2)} a night, $${test.toFixed(2)} after the test. Recalculated.`)}#rates`);
+}
+
+export async function removeRateChange(formData: FormData) {
+  const me = await requireRole(...MANAGERS);
+  const from = String(formData.get("effective_from") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.from("pay_rates").delete().eq("effective_from", from);
+  if (error) fail(error.message);
+  await supabase.from("audit_log").insert({ user_id: me.id, action: "rates.remove", details: { from } });
+  await recalcFrom(from, supabase);
+  revalidatePath("/", "layout");
+  redirect(`/settings?message=${encodeURIComponent("Rate change removed. Recalculated.")}#rates`);
+}
+
+async function recalcFrom(from: string, supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { recalculate } = await import("@/lib/attendance");
+  const { getSettings, todayIn } = await import("@/lib/data");
+  const today = todayIn((await getSettings(supabase)).timezone);
+  if (from <= today) await recalculate(from, today, supabase); // approved weeks are left as they are
+}

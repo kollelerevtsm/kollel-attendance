@@ -6,6 +6,8 @@ import { addDays, isSessionNight } from "./rules";
 import { sessionOverride, type CalendarRow } from "./calendarDay";
 import { rulesFor, type DayType, type SpecialPeriod } from "./specialDays";
 import { buildRows, rowKey, weekStartOf, type ManualFix } from "./engine";
+import { fetchAll } from "./fetchAll";
+import { loadRateHistory, ratesOn } from "./rates";
 
 /** Session nights between start and end (inclusive), using the calendar and holidays. */
 export async function sessionNights(start: string, end: string, client?: SupabaseClient): Promise<string[]> {
@@ -42,22 +44,26 @@ export async function recalculate(start: string, end: string, client?: SupabaseC
   const allNights = await sessionNights(start, last, supabase);
   const nights = allNights.filter((n) => !approved.has(weekStartOf(n)));
 
-  const [students, scans, tests, takers, existing, types, periods] = await Promise.all([
-    supabase.from("students").select("id,pin,test_pin,active,start_date"),
-    supabase
+  // Each list can be over Supabase's 1000-row limit (a month of scans), so fetch every page.
+  const [students, scans, tests, takers, existing, types, periods, rateHistory] = await Promise.all([
+    fetchAll((a, b) => supabase.from("students").select("id,pin,test_pin,active,start_date").order("id").range(a, b)),
+    fetchAll((a, b) => supabase
       .from("scans")
-      .select("student_id,user_pin,scanned_at")
+      .select("id,student_id,user_pin,scanned_at")
       .gte("scanned_at", `${addDays(start, -1)}T00:00:00Z`)
-      .lte("scanned_at", `${addDays(last, 2)}T00:00:00Z`),
-    supabase.from("calendar_days").select("day").eq("is_test_date", true),
-    supabase.from("test_takers").select("test_date,student_id"),
-    supabase
+      .lte("scanned_at", `${addDays(last, 2)}T00:00:00Z`)
+      .order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("calendar_days").select("day").eq("is_test_date", true).order("day").range(a, b)),
+    fetchAll((a, b) => supabase.from("test_takers").select("test_date,student_id").order("test_date").order("student_id").range(a, b)),
+    fetchAll((a, b) => supabase
       .from("attendance_nights")
       .select("student_id,night,manual_clock_in,manual_clock_out,manual_note,edited_by,edited_at")
       .gte("night", start)
-      .lte("night", last),
+      .lte("night", last)
+      .order("night").order("student_id").range(a, b)),
     supabase.from("day_types").select("*"),
     supabase.from("special_periods").select("*").lte("start_date", last).gte("end_date", start),
+    loadRateHistory(supabase),
   ]);
   for (const r of [students, scans, tests, takers, existing, types, periods]) {
     if (r.error) throw new Error(r.error.message);
@@ -76,7 +82,8 @@ export async function recalculate(start: string, end: string, client?: SupabaseC
     takers: takers.data ?? [],
     manual,
     settings,
-    rulesFor: (night) => rulesFor(night, settings, (types.data ?? []) as DayType[], (periods.data ?? []) as SpecialPeriod[]).rules,
+    // Rates by date first, then any special day's own rates on top.
+    rulesFor: (night) => rulesFor(night, { ...settings, ...ratesOn(night, settings, rateHistory) }, (types.data ?? []) as DayType[], (periods.data ?? []) as SpecialPeriod[]).rules,
   });
 
   if (rows.length) {

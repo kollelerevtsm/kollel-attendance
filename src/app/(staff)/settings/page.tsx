@@ -6,7 +6,8 @@ import { HOLIDAY_CATEGORIES } from "@/lib/hebrew";
 import { MASECHTOS } from "@/lib/daf";
 import { createClient } from "@/lib/supabase/server";
 import { Notice, PageTitle } from "@/components/Notice";
-import { addSpecialPeriod, deleteDayType, deleteSpecialPeriod, saveDayType, saveSettings } from "./actions";
+import { addRateChange, addSpecialPeriod, deleteDayType, deleteSpecialPeriod, removeRateChange, saveDayType, saveSettings } from "./actions";
+import { loadRateHistory, ratesOn } from "@/lib/rates";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const hhmm = (t: string) => t.slice(0, 5);
@@ -27,10 +28,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const sp = await searchParams;
   const supabase = await createClient();
   const today = todayIn(s.timezone);
-  const [{ data: types }, { data: periodRows }] = await Promise.all([
+  const [{ data: types }, { data: periodRows }, rateHistory] = await Promise.all([
     supabase.from("day_types").select("*").order("name"),
     supabase.from("special_periods").select("*").gte("end_date", addDays(today, -60)).order("start_date"),
+    loadRateHistory(supabase),
   ]);
+  const nowRates = ratesOn(today, s, rateHistory);
   const dayTypes = (types ?? []) as DayType[];
   const periods = (periodRows ?? []) as SpecialPeriod[];
 
@@ -72,11 +75,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <h2 className="font-semibold">Pay</h2>
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <label className="label" htmlFor="base_rate">Rate per night ($)</label>
+              <label className="label" htmlFor="base_rate">Rate per night ($){rateHistory.length > 0 && " — before the first change below"}</label>
               <input className="input" type="number" step="0.01" min={0} id="base_rate" name="base_rate" defaultValue={s.base_rate} required />
             </div>
             <div>
-              <label className="label" htmlFor="test_rate">Rate per night after taking the test ($)</label>
+              <label className="label" htmlFor="test_rate">Rate per night after taking the test ($){rateHistory.length > 0 && " — before the first change below"}</label>
               <input className="input" type="number" step="0.01" min={0} id="test_rate" name="test_rate" defaultValue={s.test_rate} required />
             </div>
             <div>
@@ -156,6 +159,57 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
         <button className="btn" type="submit">Save settings</button>
       </form>
+
+      <section id="rates" className="card mt-10 space-y-4">
+        <div>
+          <h2 className="text-xl font-semibold">Change the pay from a date</h2>
+          <p className="text-sm text-gray-600">
+            Set what everyone gets per night from a certain date on — one amount for a regular night and one after taking the test.
+            Right now: <strong>${nowRates.base_rate.toFixed(2)}</strong> a night, <strong>${nowRates.test_rate.toFixed(2)}</strong> after the test.
+            Special day types with their own rates still use those.
+          </p>
+        </div>
+        <form action={addRateChange} className="flex flex-wrap items-end gap-3">
+          <label className="block"><span className="label">From the night of</span>
+            <input className="input w-44" type="date" name="effective_from" defaultValue={today} required /></label>
+          <label className="block"><span className="label">Regular night ($)</span>
+            <input className="input w-32" type="number" step="0.01" min={0} name="base_rate" defaultValue={nowRates.base_rate} required /></label>
+          <label className="block"><span className="label">After the test ($)</span>
+            <input className="input w-32" type="number" step="0.01" min={0} name="test_rate" defaultValue={nowRates.test_rate} required /></label>
+          <button className="btn" type="submit">Save new rates</button>
+        </form>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b text-left text-gray-600">
+              <tr><th className="py-2 pr-4">From</th><th className="py-2 pr-4 text-right">Regular night</th><th className="py-2 pr-4 text-right">After the test</th><th /></tr>
+            </thead>
+            <tbody>
+              <tr className="border-b text-gray-500">
+                <td className="py-2 pr-4">Before any change (from Settings above)</td>
+                <td className="py-2 pr-4 text-right">${Number(s.base_rate).toFixed(2)}</td>
+                <td className="py-2 pr-4 text-right">${Number(s.test_rate).toFixed(2)}</td>
+                <td />
+              </tr>
+              {rateHistory.map((r) => (
+                <tr key={r.effective_from} className="border-b last:border-0">
+                  <td className="py-2 pr-4" dir="rtl">{formatDate(r.effective_from, { year: "numeric" })}</td>
+                  <td className="py-2 pr-4 text-right">${r.base_rate.toFixed(2)}</td>
+                  <td className="py-2 pr-4 text-right">${r.test_rate.toFixed(2)}</td>
+                  <td className="py-2 text-right">
+                    <form action={removeRateChange}>
+                      <input type="hidden" name="effective_from" value={r.effective_from} />
+                      <button className="text-xs text-gray-500 hover:text-red-700" type="submit">remove</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-gray-500">
+          Nights from that date on are recalculated right away. Weeks the principal already approved keep their amounts — undo the approval first if a change should apply to them.
+        </p>
+      </section>
 
       <section id="special" className="mt-10 space-y-4">
         <div>

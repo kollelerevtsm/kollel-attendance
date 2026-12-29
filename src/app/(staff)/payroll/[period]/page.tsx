@@ -62,8 +62,8 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
             <thead className="border-b bg-gray-50 text-left text-gray-600">
               <tr>
                 <th className="px-4 py-2">Student</th>
-                <th className="px-4 py-2 text-right">Nights at ${settings.base_rate}</th>
-                <th className="px-4 py-2 text-right">Nights at ${settings.test_rate}</th>
+                <th className="px-4 py-2 text-right">Regular nights</th>
+                <th className="px-4 py-2 text-right">בחינה-rate nights</th>
                 <th className="px-4 py-2 text-right">Amount</th>
                 <th className="px-4 py-2">Check #</th>
                 <th className="px-4 py-2">Check date</th>

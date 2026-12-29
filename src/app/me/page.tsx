@@ -1,3 +1,4 @@
+import { loadRateHistory, ratesOn } from "@/lib/rates";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -12,6 +13,7 @@ export default async function StudentHome() {
   const me = await requireRole("student");
   const supabase = await createClient();
   const settings = await getSettings();
+  const nowRates = ratesOn(todayIn(settings.timezone), settings, await loadRateHistory(await createClient()));
   const today = todayIn(settings.timezone);
   const until = addDays(today, 13);
 
@@ -58,7 +60,7 @@ export default async function StudentHome() {
       <div className="card grid grid-cols-2 gap-4">
         <div>
           <p className="text-sm text-gray-500">Your rate</p>
-          <p className="text-2xl font-semibold">${testRate ? settings.test_rate : settings.base_rate}<span className="text-sm font-normal text-gray-500"> / night</span></p>
+          <p className="text-2xl font-semibold">${testRate ? nowRates.test_rate : nowRates.base_rate}<span className="text-sm font-normal text-gray-500"> / night</span></p>
         </div>
         <div>
           <p className="text-sm text-gray-500">Next test</p>

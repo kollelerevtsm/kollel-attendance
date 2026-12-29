@@ -1,3 +1,4 @@
+import { loadRateHistory, ratesOn } from "@/lib/rates";
 import Link from "next/link";
 import { displayName } from "@/lib/names";
 import { requireRole, STAFF, MANAGERS } from "@/lib/auth";
@@ -11,6 +12,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
   const canEdit = MANAGERS.includes(me.role);
   const sp = await searchParams;
   const settings = await getSettings();
+  const nowRates = ratesOn(todayIn(settings.timezone), settings, await loadRateHistory(await createClient()));
   const today = todayIn(settings.timezone);
   const supabase = await createClient();
 
@@ -56,9 +58,9 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
         message={typeof sp.message === "string" ? sp.message : undefined}
       />
       <p className="mb-4 text-sm text-gray-600">
-        Students ticked here are paid ${settings.test_rate} for the test night without clocking in, and ${settings.test_rate} a night
+        Students ticked here are paid ${nowRates.test_rate} for the test night without clocking in, and ${nowRates.test_rate} a night
         from {formatDate(selected)} {nextTest ? `until ${formatDate(addDay(nextTest, -1))}` : "until the next test date is set"}.
-        Everyone else gets ${settings.base_rate}.
+        Everyone else gets ${nowRates.base_rate}.
       </p>
       <p className={`mb-4 text-sm ${closed ? "text-gray-600" : "text-green-800"}`}>
         {closed
