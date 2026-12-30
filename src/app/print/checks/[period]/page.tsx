@@ -32,7 +32,7 @@ export default async function ChecksPage({ params, searchParams }: PageProps<"/p
     .map((t, i) => ({
       number: isPaid ? (t.check_number ?? "") : firstNumber + i,
       date: isPaid ? (t.check_date ?? date) : date,
-      payee: t.name, amount: t.amount, base_nights: t.base_nights, test_nights: t.test_nights, id: t.student_id,
+      payee: t.name, amount: t.amount, base_nights: t.base_nights, test_nights: t.test_nights, topup_nights: t.topup_nights, topup_amount: t.topup_amount, id: t.student_id,
     }))
     .filter((c) => !only || c.id === only);
 

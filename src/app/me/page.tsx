@@ -59,8 +59,9 @@ export default async function StudentHome() {
     <main className="mx-auto -mt-10 w-full max-w-xl space-y-4 px-4 pb-10">
       <div className="card grid grid-cols-2 gap-4">
         <div>
-          <p className="text-sm text-gray-500">Your rate</p>
-          <p className="text-2xl font-semibold">${testRate ? nowRates.test_rate : nowRates.base_rate}<span className="text-sm font-normal text-gray-500"> / night</span></p>
+          <p className="text-sm text-gray-500">Per night</p>
+          <p className="text-2xl font-semibold">${nowRates.base_rate}<span className="text-sm font-normal text-gray-500"> / night</span></p>
+          <p className="text-xs text-gray-500">{testRate ? `You took the test: $${nowRates.test_rate} a night for these nights.` : `$${nowRates.test_rate} a night if you take the next test (for the nights before it).`}</p>
         </div>
         <div>
           <p className="text-sm text-gray-500">Next test</p>

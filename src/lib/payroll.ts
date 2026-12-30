@@ -4,6 +4,8 @@ import { getSettings, todayIn } from "./data";
 import { approvedWeeks, sessionNights } from "./attendance";
 import { recentPeriods, testPeriods, weekStartOf } from "./engine";
 import type { Settings } from "./rules";
+import { outstandingTopups, type TopupItem } from "./topups";
+import { fetchAll } from "./fetchAll";
 
 export type PeriodStatus = "paid" | "not_finished" | "needs_approval" | "ready";
 
@@ -19,9 +21,12 @@ export interface StudentTotal {
   name: string;
   base_nights: number;
   test_nights: number;
-  amount: number;
+  amount: number;            // everything on his check, top-ups included
   check_number: string | null;
   check_date: string | null;
+  topup_nights?: number;     // nights from earlier tests ticked late
+  topup_amount?: number;
+  topup_items?: TopupItem[];
 }
 
 export const periodParam = (p: { start: string; end: string }) => `${p.start}_${p.end}`;
@@ -63,12 +68,14 @@ export async function periodTotals(start: string, end: string, paidRowId?: strin
       .map((p) => ({
         student_id: p.student_id, name: name.get(p.student_id) ?? "?", base_nights: p.base_nights,
         test_nights: p.test_nights, amount: Number(p.amount), check_number: p.check_number, check_date: p.check_date,
+        topup_nights: Number(p.topup_nights ?? 0), topup_amount: Number(p.topup_amount ?? 0),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const { data: rows } = await supabase
-    .from("attendance_nights").select("student_id,night,amount,test_rate_applied").gte("night", start).lte("night", end).gt("amount", 0);
+  const { data: rows } = await fetchAll((a, b) => supabase
+    .from("attendance_nights").select("student_id,night,amount,test_rate_applied").gte("night", start).lte("night", end).gt("amount", 0)
+    .order("night").order("student_id").range(a, b));
   const alreadyPaid = await paidNightsCheck(start, end);
   const totals = new Map<string, StudentTotal>();
   for (const r of rows ?? []) {
@@ -81,7 +88,28 @@ export async function periodTotals(start: string, end: string, paidRowId?: strin
     t.amount += Number(r.amount);
     totals.set(r.student_id, t);
   }
+
+  // Tests ticked after their nights were approved or paid: the difference goes on this payroll.
+  for (const item of await outstandingTopups(end, supabase)) {
+    const t = totals.get(item.student_id) ?? {
+      student_id: item.student_id, name: name.get(item.student_id) ?? "?", base_nights: 0, test_nights: 0, amount: 0, check_number: null, check_date: null,
+    };
+    t.topup_nights = (t.topup_nights ?? 0) + 1;
+    t.topup_amount = Math.round(((t.topup_amount ?? 0) + item.amount) * 100) / 100;
+    t.topup_items = [...(t.topup_items ?? []), item];
+    t.amount = Math.round((t.amount + item.amount) * 100) / 100;
+    totals.set(item.student_id, t);
+  }
   return [...totals.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** After a period is paid: record its top-ups so they're never paid again. */
+export async function recordTopups(periodId: string, totals: StudentTotal[]) {
+  const items = totals.flatMap((t) => (t.topup_items ?? []).map((i) => ({ ...i, pay_period_id: periodId })));
+  if (!items.length) return null;
+  const supabase = await createClient();
+  const { error } = await supabase.from("test_topups").upsert(items, { onConflict: "student_id,night", ignoreDuplicates: true });
+  return error?.message ?? null;
 }
 
 /**
@@ -117,9 +145,10 @@ export async function listPeriods(settings: Settings, today: string, count: numb
 /** What each student is owed right now: every paid night up to today not yet covered by a check. */
 export async function owedNow(today: string): Promise<{ student_id: string; name: string; nights: number; amount: number; since: string }[]> {
   const supabase = await createClient();
-  const [{ data: students }, { data: rows }] = await Promise.all([
+  const [{ data: students }, { data: rows }, topups] = await Promise.all([
     supabase.from("students").select("id,first_name,last_name"),
-    supabase.from("attendance_nights").select("student_id,night,amount").lte("night", today).gt("amount", 0),
+    fetchAll((a, b) => supabase.from("attendance_nights").select("student_id,night,amount").lte("night", today).gt("amount", 0).order("night").order("student_id").range(a, b)),
+    outstandingTopups(today, supabase),
   ]);
   const name = new Map((students ?? []).map((s) => [s.id as string, displayName(s.first_name, s.last_name)]));
   const nights = (rows ?? []).map((r) => r.night as string).sort();
@@ -133,6 +162,12 @@ export async function owedNow(today: string): Promise<{ student_id: string; name
     o.amount += Number(r.amount);
     if (r.night < o.since) o.since = r.night;
     owed.set(r.student_id, o);
+  }
+  for (const t of topups) {
+    const o = owed.get(t.student_id) ?? { student_id: t.student_id, name: name.get(t.student_id) ?? "?", nights: 0, amount: 0, since: t.night };
+    o.amount = Math.round((o.amount + t.amount) * 100) / 100;
+    if (t.night < o.since) o.since = t.night;
+    owed.set(t.student_id, o);
   }
   return [...owed.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

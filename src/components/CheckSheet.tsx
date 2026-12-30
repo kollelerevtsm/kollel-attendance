@@ -5,7 +5,7 @@ const usDate = (d: string) => { const [y, m, day] = d.split("-"); return `${m}/$
 
 export interface Check {
   number: number | string; date: string; payee: string; amount: number;
-  base_nights?: number; test_nights?: number;
+  base_nights?: number; test_nights?: number; topup_nights?: number; topup_amount?: number;
   /** Stub lines instead of the night counts, e.g. [["Hours", "12:30"]]. */
   lines?: [string, string][];
 }
@@ -31,6 +31,7 @@ export function CheckSheet({ c, cs, periodLabel, memo: memoOverride }: { c: Chec
             <>
               {(c.base_nights ?? 0) > 0 && <tr><td className="py-0.5">Nights at the regular rate</td><td className="text-right">{c.base_nights}</td></tr>}
               {(c.test_nights ?? 0) > 0 && <tr><td className="py-0.5">Nights at the בחינה rate</td><td className="text-right">{c.test_nights}</td></tr>}
+              {(c.topup_amount ?? 0) > 0 && <tr><td className="py-0.5">Test top-up for earlier nights ({c.topup_nights})</td><td className="text-right">${money(c.topup_amount!)}</td></tr>}
             </>
           )}
           <tr className="border-t font-semibold"><td className="pt-1">Total</td><td className="pt-1 text-right">${money(c.amount)}</td></tr>

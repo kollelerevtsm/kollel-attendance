@@ -174,22 +174,24 @@ export function weeksIn(start: string, end: string): string[] {
 }
 
 /**
- * Pay periods that run from one test (בחינה) to the day before the next, newest first.
- * The current period runs to the day before the next scheduled test, or to today if none is set.
- * Nights before the first test form their own period, starting at `firstNight`.
+ * Pay periods by test (בחינה), newest first. Each test closes a period: from the night after the
+ * previous test through the test night itself, because a test pays for the nights before it.
+ * The current period runs to the next scheduled test, or to today if none is set.
+ * Nights before the first test start at `firstNight`.
  */
 export function testPeriods(testDates: string[], today: string, firstNight: string | null, count: number) {
   const tests = [...new Set(testDates)].sort();
   const out: { start: string; end: string }[] = [];
-  if (tests.length === 0) {
-    if (firstNight && firstNight <= today) out.push({ start: firstNight, end: today });
-    return out;
+  let start = firstNight;
+  for (const t of tests) {
+    const from = start ?? t;
+    if (from > today) break;
+    if (from <= t) out.push({ start: from, end: t });
+    start = addDays(t, 1);
   }
-  if (firstNight && firstNight < tests[0]) out.push({ start: firstNight, end: addDays(tests[0], -1) });
-  for (let i = 0; i < tests.length; i++) {
-    if (tests[i] > today) break;
-    const end = i + 1 < tests.length ? addDays(tests[i + 1], -1) : today;
-    out.push({ start: tests[i], end });
+  if (start && start <= today) {
+    const next = tests.find((t) => t >= start!);
+    if (!next) out.push({ start, end: today });
   }
   return out.reverse().slice(0, count);
 }

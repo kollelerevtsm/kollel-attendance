@@ -44,12 +44,12 @@ describe("isSessionNight", () => {
 
 describe("testRateApplies", () => {
   const tests = ["2026-11-10", "2026-12-08"];
-  it("applies from the test until the night before the next test", () => {
-    const took = new Set(["2026-11-10"]);
-    expect(testRateApplies("2026-11-09", tests, took)).toBe(false);
-    expect(testRateApplies("2026-11-10", tests, took)).toBe(true);
-    expect(testRateApplies("2026-12-07", tests, took)).toBe(true);
-    expect(testRateApplies("2026-12-08", tests, took)).toBe(false);
+  it("covers the nights before the test, through the test night", () => {
+    const took = new Set(["2026-12-08"]);
+    expect(testRateApplies("2026-11-10", tests, took)).toBe(false); // covered by the Nov 10 test
+    expect(testRateApplies("2026-11-11", tests, took)).toBe(true);
+    expect(testRateApplies("2026-12-08", tests, took)).toBe(true);
+    expect(testRateApplies("2026-12-09", tests, took)).toBe(false); // waits for the next test
   });
   it("does not apply to a student who skipped the test", () => {
     expect(testRateApplies("2026-11-20", tests, new Set())).toBe(false);

@@ -123,19 +123,31 @@ export function isSessionNight(
 // ── Test rate ────────────────────────────────────────────────
 
 /**
- * A student earns the test rate on a night if they took the most recent test
- * held on or before that night. Before the first test, everyone gets the base rate.
+ * A test covers the nights learned before it: from the night after the previous test through
+ * the test night itself. A student earns the test rate on a night if he took the test that
+ * covers it (the first test on or after that night). Nights after the last test wait for the next one.
  */
 export function testRateApplies(
   night: string,
   testDates: string[],
   datesStudentTookTest: Set<string>,
 ): boolean {
-  let latest: string | null = null;
-  for (const t of testDates) {
-    if (t <= night && (latest === null || t > latest)) latest = t;
-  }
-  return latest !== null && datesStudentTookTest.has(latest);
+  const covering = coveringTest(night, testDates);
+  return covering !== null && datesStudentTookTest.has(covering);
+}
+
+/** The test that covers a night: the first test on or after it. */
+export function coveringTest(night: string, testDates: string[]): string | null {
+  let next: string | null = null;
+  for (const t of testDates) if (t >= night && (next === null || t < next)) next = t;
+  return next;
+}
+
+/** The first night a test covers: the night after the previous test (or `fallback` if there's none). */
+export function testCoversFrom(test: string, testDates: string[], fallback: string): string {
+  let prev: string | null = null;
+  for (const t of testDates) if (t < test && (prev === null || t > prev)) prev = t;
+  return prev ? addDays(prev, 1) : fallback;
 }
 
 // ── One student, one night ───────────────────────────────────

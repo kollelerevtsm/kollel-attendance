@@ -34,15 +34,28 @@ export async function approvedWeeks(client?: SupabaseClient): Promise<Set<string
  * Nights in approved weeks are never changed. Future nights are skipped.
  */
 export async function recalculate(start: string, end: string, client?: SupabaseClient): Promise<{ nights: number; rows: number }> {
+  const r = await computeAttendance(start, end, client, "save");
+  return { nights: r.nights, rows: r.rows.length };
+}
+
+/**
+ * What the nights in APPROVED weeks would pay if worked out again now, without saving anything.
+ * Used to find test top-ups: a test ticked after its nights were approved or paid.
+ */
+export async function previewApproved(start: string, end: string, client?: SupabaseClient) {
+  return (await computeAttendance(start, end, client, "preview-approved")).rows;
+}
+
+async function computeAttendance(start: string, end: string, client: SupabaseClient | undefined, mode: "save" | "preview-approved") {
   const supabase = client ?? (await createClient());
   const settings = await getSettings(supabase);
   const today = todayIn(settings.timezone);
   const last = end < today ? end : today;
-  if (start > last) return { nights: 0, rows: 0 };
+  if (start > last) return { nights: 0, rows: [] as ReturnType<typeof buildRows> };
 
   const approved = await approvedWeeks(supabase);
   const allNights = await sessionNights(start, last, supabase);
-  const nights = allNights.filter((n) => !approved.has(weekStartOf(n)));
+  const nights = allNights.filter((n) => (mode === "save" ? !approved.has(weekStartOf(n)) : approved.has(weekStartOf(n))));
 
   // Each list can be over Supabase's 1000-row limit (a month of scans), so fetch every page.
   const [students, scans, tests, takers, existing, types, periods, rateHistory] = await Promise.all([
@@ -86,6 +99,8 @@ export async function recalculate(start: string, end: string, client?: SupabaseC
     rulesFor: (night) => rulesFor(night, { ...settings, ...ratesOn(night, settings, rateHistory) }, (types.data ?? []) as DayType[], (periods.data ?? []) as SpecialPeriod[]).rules,
   });
 
+  if (mode !== "save") return { nights: nights.length, rows };
+
   if (rows.length) {
     const { error } = await supabase.from("attendance_nights").upsert(rows);
     if (error) throw new Error(error.message);
@@ -98,5 +113,5 @@ export async function recalculate(start: string, end: string, client?: SupabaseC
   );
   if (stale.length) await supabase.from("attendance_nights").delete().in("night", stale);
 
-  return { nights: nights.length, rows: rows.length };
+  return { nights: nights.length, rows };
 }

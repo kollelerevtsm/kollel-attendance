@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ScanRecord } from "./crosschex";
 import { getSettings, todayIn } from "./data";
 import { recalculate } from "./attendance";
-import { addDays, localParts, normalizePin, testClaimEnd, testOpenOn } from "./rules";
+import { addDays, localParts, normalizePin, testClaimEnd, testCoversFrom, testOpenOn } from "./rules";
 
 /**
  * Save scans (skipping ones already saved), record test takers who entered their PIN on a test night,
@@ -59,8 +59,9 @@ export async function ingestScans(scans: ScanRecord[], supabase: SupabaseClient,
     .map(({ s, test }) => ({ test_date: test!, student_id: byPin.get(normalizePin(s.user_pin))!, source: "scanner" }));
   if (takers.length) await supabase.from("test_takers").upsert(takers, { onConflict: "test_date,student_id", ignoreDuplicates: true });
 
-  // A late claim changes the rate from the test night on, so recalculate from the earliest test claimed.
-  const from = [sortedNights[0], ...takers.map((t) => t.test_date)].sort()[0];
+  // A claimed test changes the rate of the nights it covers, so recalculate from the earliest of those.
+  const allTests = takers.length ? await testDatesAll(supabase) : [];
+  const from = [sortedNights[0], ...takers.map((t) => testCoversFrom(t.test_date, allTests, addDays(t.test_date, -60)))].sort()[0];
   await recalculate(from, sortedNights[sortedNights.length - 1], supabase);
   return { saved: inserted?.length ?? 0, testTakers: takers.length };
 }
@@ -75,7 +76,7 @@ export async function claimTestScansFor(testDate: string, isTest: boolean, supab
   const today = todayIn(settings.timezone);
   if (!isTest) {
     await supabase.from("test_takers").delete().eq("test_date", testDate).eq("source", "scanner");
-    await recalculate(testDate, today, supabase);
+    await recalculate(testCoversFrom(testDate, await testDatesAll(supabase), addDays(testDate, -60)), today, supabase);
     return { testTakers: 0 };
   }
   const claimDays = settings.test_claim_days ?? 0;
@@ -99,6 +100,12 @@ export async function claimTestScansFor(testDate: string, isTest: boolean, supab
     const { error } = await supabase.from("test_takers").upsert(takers, { onConflict: "test_date,student_id", ignoreDuplicates: true });
     if (error) throw new Error(error.message);
   }
-  await recalculate(testDate, today, supabase);
+  await recalculate(testCoversFrom(testDate, await testDatesAll(supabase), addDays(testDate, -60)), today, supabase);
   return { testTakers: takers.length };
+}
+
+/** Every test date in the calendar. */
+export async function testDatesAll(supabase: SupabaseClient): Promise<string[]> {
+  const { data } = await supabase.from("calendar_days").select("day").eq("is_test_date", true).order("day");
+  return (data ?? []).map((d) => d.day as string);
 }

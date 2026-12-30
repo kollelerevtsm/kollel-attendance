@@ -37,7 +37,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
     supabase.from("test_takers").select("student_id,source").eq("test_date", selected),
   ]);
   const took = new Map((takers ?? []).map((t) => [t.student_id as string, t.source as string]));
-  const nextTest = [...testDates].reverse().find((d) => d > selected);
+  const prevTest = [...testDates].reverse().find((d) => d < selected);
   const closesOn = addDay(selected, settings.test_claim_days ?? 0);
   const closed = today > closesOn;
   const locked = false; // the test sheet can always be changed; the window only limits test-finger scans
@@ -58,9 +58,10 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
         message={typeof sp.message === "string" ? sp.message : undefined}
       />
       <p className="mb-4 text-sm text-gray-600">
-        Students ticked here are paid ${nowRates.test_rate} for the test night without clocking in, and ${nowRates.test_rate} a night
-        from {formatDate(selected)} {nextTest ? `until ${formatDate(addDay(nextTest, -1))}` : "until the next test date is set"}.
-        Everyone else gets ${nowRates.base_rate}.
+        This test pays for the nights before it{prevTest ? `, from ${formatDate(addDay(prevTest, 1))}` : ""} through the test night.
+        Students ticked here get ${nowRates.test_rate} a night for those nights, and are paid for the test night without clocking in.
+        Everyone else gets ${nowRates.base_rate} and must clock in as usual.
+        If those nights were already approved or paid, the difference is added as a <strong>test top-up</strong> on the next payroll.
       </p>
       <p className={`mb-4 text-sm ${closed ? "text-gray-600" : "text-green-800"}`}>
         {closed

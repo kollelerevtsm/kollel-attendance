@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { parsePeriod, periodInfo, periodParam, periodTotals } from "@/lib/payroll";
+import { parsePeriod, periodInfo, periodParam, periodTotals, recordTopups } from "@/lib/payroll";
 
 export async function markPaid(formData: FormData) {
   const me = await requireRole("admin", "payroll");
@@ -32,13 +32,15 @@ export async function markPaid(formData: FormData) {
     pay_period_id: period!.id,
     student_id: t.student_id,
     base_nights: t.base_nights,
-    test_nights: t.test_nights,
+    test_nights: t.test_nights, ...(t.topup_amount ? { topup_nights: t.topup_nights, topup_amount: t.topup_amount } : {}),
     amount: t.amount,
     check_number: String(formData.get(`check_${t.student_id}`)).trim(),
     check_date: String(formData.get(`date_${t.student_id}`) ?? "").trim() || String(formData.get("check_date") ?? "").trim() || null,
   }));
   const { error: payErr } = await supabase.from("payments").upsert(payments);
   if (payErr) redirect(`${back}?error=${encodeURIComponent(payErr.message)}`);
+  const topErr = await recordTopups(period!.id, totals);
+  if (topErr) redirect(`${back}?error=${encodeURIComponent(topErr)}`);
 
   await supabase.from("audit_log").insert({ user_id: me.id, action: "payroll.paid", details: { ...p, total: totals.reduce((s, t) => s + t.amount, 0) } });
   revalidatePath("/payroll");

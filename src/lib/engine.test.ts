@@ -41,21 +41,24 @@ describe("buildRows", () => {
     expect(b.reason).toContain("forgot to scan");
   });
 
-  it("pays test takers on test night and the test rate afterwards", () => {
-    const takers = [{ test_date: "2026-11-09", student_id: "b" }];
+  it("a test pays the nights before it, and the test night without clocking in", () => {
+    const takers = [{ test_date: "2026-11-10", student_id: "b" }];
     const rows = buildRows({
-      nights: ["2026-11-09", "2026-11-10"], students,
-      scans: [...scans,
-        { student_id: null, user_pin: "5678", scanned_at: "2026-11-11T01:25:00Z" },
-        { student_id: null, user_pin: "5678", scanned_at: "2026-11-11T02:30:00Z" }],
-      testDates: ["2026-11-09"], takers, manual: new Map(), settings,
+      nights: ["2026-11-09", "2026-11-10", "2026-11-11"], students,
+      scans: [...scans, // both attend Nov 9
+        { student_id: null, user_pin: "5678", scanned_at: "2026-11-10T01:28:00Z" }, // b on time
+        { student_id: null, user_pin: "5678", scanned_at: "2026-11-10T02:45:00Z" }, // b clocks out
+        { student_id: null, user_pin: "1234", scanned_at: "2026-11-11T01:25:00Z" }, // a attends the test night
+        { student_id: null, user_pin: "1234", scanned_at: "2026-11-11T02:30:00Z" },
+        { student_id: null, user_pin: "5678", scanned_at: "2026-11-12T01:25:00Z" }, // b attends after the test
+        { student_id: null, user_pin: "5678", scanned_at: "2026-11-12T02:30:00Z" }],
+      testDates: ["2026-11-10"], takers, manual: new Map(), settings,
     });
-    const b9 = rows.find((r) => r.student_id === "b" && r.night === "2026-11-09")!;
-    const b10 = rows.find((r) => r.student_id === "b" && r.night === "2026-11-10")!;
-    const a9 = rows.find((r) => r.student_id === "a" && r.night === "2026-11-09")!;
-    expect([b9.status, b9.amount, b9.test_rate_applied]).toEqual(["test", 20, true]);
-    expect([b10.status, b10.amount, b10.test_rate_applied]).toEqual(["paid", 20, true]);
-    expect([a9.amount, a9.test_rate_applied]).toEqual([15, false]);
+    const get = (id: string, n: string) => rows.find((r) => r.student_id === id && r.night === n)!;
+    expect([get("b", "2026-11-09").amount, get("b", "2026-11-09").test_rate_applied]).toEqual([20, true]); // before the test: test rate
+    expect([get("b", "2026-11-10").status, get("b", "2026-11-10").amount]).toEqual(["test", 20]); // test night, no clock-in
+    expect([get("b", "2026-11-11").amount, get("b", "2026-11-11").test_rate_applied]).toEqual([15, false]); // waits for the next test
+    expect([get("a", "2026-11-09").amount, get("a", "2026-11-10").amount]).toEqual([15, 15]); // no test: regular, must clock in
   });
 });
 
@@ -136,15 +139,18 @@ describe("test ID", () => {
 });
 
 describe("test-to-test pay periods", () => {
-  it("runs from each test to the day before the next", () => {
+  it("ends each period on its test night (a test pays for the nights before it)", () => {
     expect(testPeriods(["2026-11-15", "2026-12-13", "2027-01-10"], "2026-12-20", "2026-11-02", 5)).toEqual([
-      { start: "2026-12-13", end: "2027-01-09" },
-      { start: "2026-11-15", end: "2026-12-12" },
-      { start: "2026-11-02", end: "2026-11-14" },
+      { start: "2026-12-14", end: "2027-01-10" },
+      { start: "2026-11-16", end: "2026-12-13" },
+      { start: "2026-11-02", end: "2026-11-15" },
     ]);
   });
   it("runs the current period to today when no next test is set", () => {
-    expect(testPeriods(["2026-11-15"], "2026-11-20", null, 5)).toEqual([{ start: "2026-11-15", end: "2026-11-20" }]);
+    expect(testPeriods(["2026-11-15"], "2026-11-20", null, 5)).toEqual([
+      { start: "2026-11-16", end: "2026-11-20" },
+      { start: "2026-11-15", end: "2026-11-15" },
+    ]);
   });
 });
 

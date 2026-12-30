@@ -64,6 +64,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
                 <th className="px-4 py-2">Student</th>
                 <th className="px-4 py-2 text-right">Regular nights</th>
                 <th className="px-4 py-2 text-right">בחינה-rate nights</th>
+                <th className="px-4 py-2 text-right" title="Earlier nights whose test was ticked after they were approved or paid: the difference is added here.">Test top-up</th>
                 <th className="px-4 py-2 text-right">Amount</th>
                 <th className="px-4 py-2">Check #</th>
                 <th className="px-4 py-2">Check date</th>
@@ -75,6 +76,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
                   <td className="px-4 py-2" dir="auto"><Link className="text-brand-700 hover:underline print:text-inherit print:no-underline" href={`/students/${t.student_id}?period=${periodParam(p)}`}>{t.name}</Link></td>
                   <td className="px-4 py-2 text-right">{t.base_nights}</td>
                   <td className="px-4 py-2 text-right">{t.test_nights}</td>
+                  <td className="px-4 py-2 text-right">{t.topup_amount ? <span title={(t.topup_items ?? []).map((i) => `${formatDate(i.night)}: $${i.amount.toFixed(2)}`).join("\n")}>${t.topup_amount.toFixed(2)} <span className="text-xs text-gray-500">({t.topup_nights})</span></span> : ""}</td>
                   <td className="px-4 py-2 text-right font-medium">${t.amount.toFixed(2)}</td>
                   <td className="whitespace-nowrap px-4 py-2">
                     {canPay ? <input className="input w-28 py-1" name={`check_${t.student_id}`} required /> : t.check_number ? (
@@ -89,13 +91,14 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
                   </td>
                 </tr>
               ))}
-              {totals.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">No paid nights in this period.</td></tr>}
+              {totals.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No paid nights in this period.</td></tr>}
             </tbody>
             <tfoot className="border-t bg-gray-50 font-semibold">
               <tr>
                 <td className="px-4 py-2">Total ({totals.length} students)</td>
                 <td className="px-4 py-2 text-right">{totals.reduce((s, t) => s + t.base_nights, 0)}</td>
                 <td className="px-4 py-2 text-right">{totals.reduce((s, t) => s + t.test_nights, 0)}</td>
+                <td className="px-4 py-2 text-right">${totals.reduce((s, t) => s + (t.topup_amount ?? 0), 0).toFixed(2)}</td>
                 <td className="px-4 py-2 text-right">${grand.toFixed(2)}</td>
                 <td colSpan={2} />
               </tr>

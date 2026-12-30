@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { parsePeriod, periodInfo, periodParam, periodTotals } from "@/lib/payroll";
+import { parsePeriod, periodInfo, periodParam, periodTotals, recordTopups } from "@/lib/payroll";
 import { getCheckSettings } from "@/lib/checkSettings";
 
 /** After the checks print correctly: record each student's check number and lock the period as paid. */
@@ -31,10 +31,12 @@ export async function saveChecksAsPaid(formData: FormData) {
   if (error || !period) fail(error?.message ?? "Could not save");
 
   const { error: payErr } = await supabase.from("payments").upsert(totals.map((t, i) => ({
-    pay_period_id: period!.id, student_id: t.student_id, base_nights: t.base_nights, test_nights: t.test_nights,
+    pay_period_id: period!.id, student_id: t.student_id, base_nights: t.base_nights, test_nights: t.test_nights, ...(t.topup_amount ? { topup_nights: t.topup_nights, topup_amount: t.topup_amount } : {}),
     amount: t.amount, check_number: String(start + i), check_date: date,
   })));
   if (payErr) fail(payErr.message);
+  const topErr = await recordTopups(period!.id, totals);
+  if (topErr) fail(topErr);
 
   const cs = await getCheckSettings();
   const next = start + totals.length;

@@ -6,6 +6,8 @@ import { requireRole, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { recalculate } from "@/lib/attendance";
 import { getSettings, todayIn } from "@/lib/data";
+import { addDays, testCoversFrom } from "@/lib/rules";
+import { testDatesAll } from "@/lib/ingest";
 
 export async function saveTestSheet(formData: FormData) {
   const me = await requireRole(...MANAGERS);
@@ -27,9 +29,10 @@ export async function saveTestSheet(formData: FormData) {
   }
   await supabase.from("audit_log").insert({ user_id: me.id, action: "tests.save", details: { date, added: add.length, removed: remove.length } });
 
-  // Rates from this test onward may change; approved weeks stay as they are.
+  // The nights this test covers (since the previous test) change rate. Approved weeks stay as they are;
+  // the difference for those is added as a test top-up on the next payroll.
   const { timezone } = await getSettings();
-  await recalculate(date, todayIn(timezone));
+  await recalculate(testCoversFrom(date, await testDatesAll(supabase), addDays(date, -60)), todayIn(timezone));
   revalidatePath("/tests");
   revalidatePath("/attendance");
   redirect(`/tests?date=${date}&message=${encodeURIComponent(`Saved. ${checked.size} students took this test.`)}`);
