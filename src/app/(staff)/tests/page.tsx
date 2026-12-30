@@ -61,8 +61,8 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
       <p className="mb-4 text-sm text-gray-600">
         This test pays for the nights before it{prevTest ? `, from ${formatDate(addDay(prevTest, 1))}` : ""} through the test night.
         Students ticked here get ${nowRates.test_rate} a night for those nights, and are paid for the test night without clocking in.
+        Those nights are paid at ${nowRates.base_rate} in their own weeks; the difference is paid as a <strong>test bonus</strong> on the payroll of the week of the test.
         Everyone else gets ${nowRates.base_rate} and must clock in as usual.
-        If those nights were already approved or paid, the difference is added as a <strong>test top-up</strong> on the next payroll.
       </p>
       <p className={`mb-4 text-sm ${closed ? "text-gray-600" : "text-green-800"}`}>
         {closed

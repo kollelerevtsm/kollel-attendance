@@ -1,7 +1,7 @@
 // Turns scans into one attendance row per student per session night.
 // Pure function: the database loading/saving lives in attendance.ts.
 
-import { addDays, computeNight, normalizePin, zonedTimeToDate, testRateApplies, weekday, type NightStatus, type PayPeriod, type Settings } from "./rules";
+import { addDays, computeNight, normalizePin, zonedTimeToDate, weekday, type NightStatus, type PayPeriod, type Settings } from "./rules";
 
 export interface EngineStudent {
   id: string;
@@ -94,7 +94,9 @@ export function buildRows(input: {
       if (s.start_date > night && !scannedOn(s.id, night, rules.timezone)) continue;
       const took = tookByStudent.get(s.id) ?? new Set<string>();
       const fix = manual.get(rowKey(s.id, night));
-      const testRateActive = testRateApplies(night, testDates, took);
+      // The nights before a test stay at the regular rate here. Taking the test adds the difference
+      // as a test bonus on the payroll of the period the test is in (see topups.ts).
+      const testRateActive = false;
       const r = computeNight({
         night,
         scans: scansByStudent.get(s.id) ?? [],
@@ -113,7 +115,7 @@ export function buildRows(input: {
         status: r.status,
         rate: r.rate,
         amount: r.amount,
-        test_rate_applied: r.rate === rules.test_rate && (testRateActive || r.status === "test"),
+        test_rate_applied: r.status === "test",
         reason: fix?.manual_note ? `${r.reason} (fixed: ${fix.manual_note})` : r.reason,
         manual_clock_in: fix?.manual_clock_in ?? null,
         manual_clock_out: fix?.manual_clock_out ?? null,

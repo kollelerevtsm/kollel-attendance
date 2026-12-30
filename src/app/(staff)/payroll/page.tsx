@@ -41,7 +41,7 @@ export default async function PayrollPage() {
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-bold">What you owe now</h2>
-            <p className="text-sm text-gray-600">Every student, across the pay periods that have ended and aren&apos;t paid yet{owed.periods.length > 1 ? ` (${owed.periods.length} periods)` : ""}. Test top-ups are included.</p>
+            <p className="text-sm text-gray-600">Every student, across the pay periods that have ended and aren&apos;t paid yet{owed.periods.length > 1 ? ` (${owed.periods.length} periods)` : ""}. Test bonuses are included.</p>
             {owed.running && (
               <p className="mt-1 text-sm text-gray-600">
                 Not included: the period still running (<span dir="rtl">{range(owed.running)}</span>), ${owed.running.total.toFixed(2)} so far. It&apos;s owed once it ends.

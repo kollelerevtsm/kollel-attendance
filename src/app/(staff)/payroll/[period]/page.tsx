@@ -66,7 +66,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
                 <th className="px-4 py-2">Student</th>
                 <th className="px-4 py-2 text-right">Regular nights</th>
                 <th className="px-4 py-2 text-right">בחינה-rate nights</th>
-                <th className="px-4 py-2 text-right" title="Earlier nights whose test was ticked after they were approved or paid: the difference is added here.">Test top-up</th>
+                <th className="px-4 py-2 text-right" title="Taking the test pays the test rate for the nights before it; the difference for those nights is paid here, on the payroll of the week of the test.">Test bonus</th>
                 <th className="px-4 py-2 text-right">Amount</th>
                 <th className="px-4 py-2">Check #</th>
                 <th className="px-4 py-2">Check date</th>

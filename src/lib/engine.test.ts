@@ -41,7 +41,7 @@ describe("buildRows", () => {
     expect(b.reason).toContain("forgot to scan");
   });
 
-  it("a test pays the nights before it, and the test night without clocking in", () => {
+  it("the test night pays without clocking in; nights before it stay regular (bonus comes separately)", () => {
     const takers = [{ test_date: "2026-11-10", student_id: "b" }];
     const rows = buildRows({
       nights: ["2026-11-09", "2026-11-10", "2026-11-11"], students,
@@ -55,7 +55,7 @@ describe("buildRows", () => {
       testDates: ["2026-11-10"], takers, manual: new Map(), settings,
     });
     const get = (id: string, n: string) => rows.find((r) => r.student_id === id && r.night === n)!;
-    expect([get("b", "2026-11-09").amount, get("b", "2026-11-09").test_rate_applied]).toEqual([20, true]); // before the test: test rate
+    expect([get("b", "2026-11-09").amount, get("b", "2026-11-09").test_rate_applied]).toEqual([15, false]); // before the test: regular here, the difference comes as a test bonus
     expect([get("b", "2026-11-10").status, get("b", "2026-11-10").amount]).toEqual(["test", 20]); // test night, no clock-in
     expect([get("b", "2026-11-11").amount, get("b", "2026-11-11").test_rate_applied]).toEqual([15, false]); // waits for the next test
     expect([get("a", "2026-11-09").amount, get("a", "2026-11-10").amount]).toEqual([15, 15]); // no test: regular, must clock in

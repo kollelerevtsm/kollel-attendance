@@ -89,13 +89,13 @@ export async function periodTotals(start: string, end: string, paidRowId?: strin
     totals.set(r.student_id, t);
   }
 
-  // Tests ticked after their nights were approved or paid: the difference goes on the first
-  // unpaid payroll that ends on or after that night, so it's counted on one payroll only.
+  // Test bonus: goes on the payroll of the period the test is in (or the first unpaid one after it),
+  // so it's counted on one payroll only.
   const settings = await getSettings(supabase);
   const open = await unpaidPeriods(settings, todayIn(settings.timezone));
-  const firstOpenFor = (night: string) => open.filter((o) => o.end >= night).sort((a, b) => a.end.localeCompare(b.end))[0];
+  const firstOpenFor = (day: string) => open.filter((o) => o.end >= day).sort((a, b) => a.end.localeCompare(b.end))[0];
   for (const item of await outstandingTopups(end, supabase)) {
-    const home = firstOpenFor(item.night);
+    const home = firstOpenFor(item.test_date);
     if (home && (home.start !== start || home.end !== end)) continue;
     const t = totals.get(item.student_id) ?? {
       student_id: item.student_id, name: name.get(item.student_id) ?? "?", base_nights: 0, test_nights: 0, amount: 0, check_number: null, check_date: null,
@@ -111,7 +111,7 @@ export async function periodTotals(start: string, end: string, paidRowId?: strin
 
 /** After a period is paid: record its top-ups so they're never paid again. */
 export async function recordTopups(periodId: string, totals: StudentTotal[]) {
-  const items = totals.flatMap((t) => (t.topup_items ?? []).map((i) => ({ ...i, pay_period_id: periodId })));
+  const items = totals.flatMap((t) => (t.topup_items ?? []).map((i) => ({ student_id: i.student_id, night: i.night, amount: i.amount, pay_period_id: periodId })));
   if (!items.length) return null;
   const supabase = await createClient();
   const { error } = await supabase.from("test_topups").upsert(items, { onConflict: "student_id,night", ignoreDuplicates: true });
