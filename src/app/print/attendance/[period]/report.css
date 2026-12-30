@@ -1,0 +1,25 @@
+/* Attendance report, made to print clearly in black and white. */
+@page { size: letter; margin: 0.5in; }
+.rep-root { background: #e5e7eb; color: #000; }
+.rep-sheet {
+  width: 7.5in; min-height: 10in; margin: 0.25in auto; padding: 0.1in 0;
+  background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+.rep-inner { padding: 0.35in 0.4in; }
+.rep-sheet table { width: 100%; border-collapse: collapse; }
+.rep-sheet th, .rep-sheet td { border: 1px solid #000; padding: 5px 7px; font-size: 11pt; }
+.rep-sheet thead th { background: #e6e6e6 !important; color: #000; font-weight: 700; text-align: left; }
+.rep-sheet tbody tr:nth-child(even) td { background: #f5f5f5; }
+.rep-sheet tfoot td { border: 1px solid #000; border-top: 2px solid #000; padding: 6px 7px; font-size: 11pt; }
+.rep-sheet tbody tr:hover { background: none; }
+.rep-mark { display: inline-block; width: 1.4em; font-weight: 700; text-align: center; }
+.rep-row-miss td { font-weight: 700; }
+.rep-box { border: 1.5px solid #000; padding: 6px 10px; }
+@media print {
+  .rep-root { background: none; }
+  .rep-sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .rep-sheet:last-child { break-after: auto; }
+  .rep-inner { padding: 0; }
+  .no-print { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

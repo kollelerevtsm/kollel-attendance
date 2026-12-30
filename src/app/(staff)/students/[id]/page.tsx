@@ -54,6 +54,7 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
   return (
     <>
       <PageTitle title={displayName(s.first_name, s.last_name)}>
+        <Link className="btn-secondary" href={`/print/attendance/${periodParam}?student=${id}`}>Print report</Link>
         <Link className="btn-secondary" href="/students">Back</Link>
       </PageTitle>
       <Notice error={typeof sp.error === "string" ? sp.error : undefined} message={typeof sp.message === "string" ? sp.message : undefined} />

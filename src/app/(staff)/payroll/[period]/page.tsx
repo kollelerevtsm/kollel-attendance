@@ -34,6 +34,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
             <Link className="btn" href={`/print/checks/${periodParam(p)}`}>{isPaid ? "Reprint checks" : "Print checks"}</Link>
           )}
           <PrintButton />
+          <Link className="btn-secondary" href={`/print/attendance/${periodParam(p)}`}>Print attendance reports</Link>
         </div>
       </PageTitle>
       <div className="print:hidden">
