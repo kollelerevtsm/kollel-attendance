@@ -86,10 +86,9 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
                 </div>
               </div>
 
-              <div className="mb-4 grid grid-cols-6 gap-2 text-center">
+              <div className="mb-4 grid grid-cols-5 gap-2 text-center">
                 {[
-                  ["שעות געקלאקט", hm(minutes)],
-                  ["סך הכל פארדינט", `$${total.toFixed(2)}`],
+                  ["סך הכל", `$${total.toFixed(2)}`],
                   ["נעכט באצאלט", count(["paid", "test"])],
                   ["צו קורץ", count(["short"])],
                   ["פעלט א סקען", count(["missing_in", "missing_out"])],
