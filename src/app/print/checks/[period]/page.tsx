@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DateField } from "@/components/DateField";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { formatDate, getSettings, todayIn } from "@/lib/data";
@@ -66,7 +67,7 @@ export default async function ChecksPage({ params, searchParams }: PageProps<"/p
             </label>
             <label className="block">
               <span className="label">Check date</span>
-              <input className="input w-40 py-1" type="date" name="date" defaultValue={date} />
+              <DateField className="w-64" name="date" defaultValue={date} />
             </label>
             <button className="btn-secondary" type="submit" formAction={async (fd: FormData) => {
               "use server";

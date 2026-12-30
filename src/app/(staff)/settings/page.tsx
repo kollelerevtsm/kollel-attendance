@@ -1,4 +1,5 @@
 import { requireRole, MANAGERS } from "@/lib/auth";
+import { DateField } from "@/components/DateField";
 import { formatDate, getSettings, todayIn } from "@/lib/data";
 import { addDays } from "@/lib/rules";
 import { COLORS, type DayType, type SpecialPeriod } from "@/lib/specialDays";
@@ -152,7 +153,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             </div>
             <div>
               <label className="label" htmlFor="daf_start_date">Learned on the night of</label>
-              <input className="input" type="date" id="daf_start_date" name="daf_start_date" defaultValue={s.daf_start_date ?? ""} />
+              <DateField id="daf_start_date" name="daf_start_date" defaultValue={s.daf_start_date ?? ""} />
             </div>
           </div>
         </section>
@@ -171,7 +172,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </div>
         <form action={addRateChange} className="flex flex-wrap items-end gap-3">
           <label className="block"><span className="label">From the night of</span>
-            <input className="input w-44" type="date" name="effective_from" defaultValue={today} required /></label>
+            <DateField className="w-64" name="effective_from" defaultValue={today} required /></label>
           <label className="block"><span className="label">Regular night ($)</span>
             <input className="input w-32" type="number" step="0.01" min={0} name="base_rate" defaultValue={nowRates.base_rate} required /></label>
           <label className="block"><span className="label">After the test ($)</span>
@@ -271,11 +272,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               </div>
               <div>
                 <label className="label" htmlFor="sp-from">From</label>
-                <input className="input" id="sp-from" type="date" name="start_date" required />
+                <DateField id="sp-from" name="start_date" required />
               </div>
               <div>
                 <label className="label" htmlFor="sp-to">To (empty = one day)</label>
-                <input className="input" id="sp-to" type="date" name="end_date" />
+                <DateField id="sp-to" name="end_date" />
               </div>
               <div className="min-w-48 flex-1">
                 <label className="label" htmlFor="sp-note">Note</label>

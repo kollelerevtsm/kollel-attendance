@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DateField } from "@/components/DateField";
 import { notFound } from "next/navigation";
 import { requireRole, STAFF } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -114,7 +115,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
         <form action={addPunch} className="mb-8 flex flex-wrap items-end gap-3 text-sm">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="period" value={periodParam} />
-          <label className="block"><span className="label">Date</span><input className="input w-40 py-1" type="date" name="date" defaultValue={today} required /></label>
+          <label className="block"><span className="label">Date</span><DateField className="w-64" name="date" defaultValue={today} required /></label>
           <label className="block"><span className="label">Time</span><input className="input w-32 py-1" type="time" name="time" required /></label>
           <button className="btn-secondary" type="submit">Add a clock-in/out by hand</button>
           <p className="w-full text-xs text-gray-500">For a forgotten scan. Scans pair up in order: in, out, in, out. ✕ removes a wrong scan.</p>
@@ -131,7 +132,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
             <label className="block"><span className="label">Amount ($)</span>
               <input className="input" type="number" step="0.01" min="0.01" name="amount" defaultValue={bal.owed > 0 ? bal.owed.toFixed(2) : ""} required /></label>
             <label className="block"><span className="label">Date paid</span>
-              <input className="input" type="date" name="paid_on" defaultValue={today} required /></label>
+              <DateField name="paid_on" defaultValue={today} required /></label>
             <label className="block"><span className="label">Check number</span>
               <input className="input" name="check_number" inputMode="numeric" defaultValue={cs?.next_check_number ?? ""} /></label>
             <label className="block"><span className="label">Note (optional)</span>

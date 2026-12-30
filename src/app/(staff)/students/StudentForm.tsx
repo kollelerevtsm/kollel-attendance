@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 export interface StudentRow {
   id: string;
   first_name: string;
@@ -21,7 +22,11 @@ function Field({ name, label, defaultValue, required, type = "text", dir }: {
   return (
     <div>
       <label className="label" htmlFor={name}>{label}{required && " *"}</label>
-      <input className="input" id={name} name={name} type={type} defaultValue={defaultValue ?? ""} required={required} dir={dir} autoComplete="off" />
+      {type === "date" ? (
+        <DateField id={name} name={name} defaultValue={defaultValue ?? ""} required={required} />
+      ) : (
+        <input className="input" id={name} name={name} type={type} defaultValue={defaultValue ?? ""} required={required} dir={dir} autoComplete="off" />
+      )}
     </div>
   );
 }

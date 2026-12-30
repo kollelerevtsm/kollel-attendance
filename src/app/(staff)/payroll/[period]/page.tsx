@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DateField } from "@/components/DateField";
 import { notFound } from "next/navigation";
 import { requireRole, STAFF, type Role } from "@/lib/auth";
 import { formatDate, getSettings, todayIn } from "@/lib/data";
@@ -88,7 +89,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/p
                     ) : ""}
                   </td>
                   <td className="px-4 py-2">
-                    {canPay ? <input className="input w-36 py-1" type="date" name={`date_${t.student_id}`} defaultValue={today} /> : t.check_date ? formatDate(t.check_date) : ""}
+                    {canPay ? <DateField className="w-60" name={`date_${t.student_id}`} defaultValue={today} /> : t.check_date ? formatDate(t.check_date) : ""}
                   </td>
                 </tr>
               ))}

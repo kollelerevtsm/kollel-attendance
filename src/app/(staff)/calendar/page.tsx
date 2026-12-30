@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { GoToDate } from "@/components/GoToDate";
+import { DateField } from "@/components/DateField";
 import { Fragment } from "react";
 import { requireRole, STAFF, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, getSettings, todayIn } from "@/lib/data";
-import { hebrewDayOfNight, hebrewMonthRange, parshaOfWeek, type NightInfo } from "@/lib/hebrew";
+import { hebrewDayOfNight, hebrewMonthParamFor, hebrewMonthRange, parshaOfWeek, type NightInfo } from "@/lib/hebrew";
 import { addDays, minutesToLabel, timeToMinutes, weekday } from "@/lib/rules";
 import { updateDay } from "./actions";
 import { COLORS, periodFor, type DayType, type SpecialPeriod } from "@/lib/specialDays";
@@ -23,9 +25,11 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const today = todayIn(settings.timezone);
   const sp = await searchParams;
   const view = sp.view === "list" ? "list" : "month";
-  const month = hebrewMonthRange(typeof sp.hm === "string" ? sp.hm : undefined, today);
+  const goTo = typeof sp.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : null;
+  const month = hebrewMonthRange(goTo ? hebrewMonthParamFor(goTo) : typeof sp.hm === "string" ? sp.hm : undefined, today);
   const { start, end } = month;
-  const selected = typeof sp.day === "string" && sp.day >= start && sp.day <= end ? sp.day : null;
+  const pickedDay = goTo ?? (typeof sp.day === "string" ? sp.day : null);
+  const selected = pickedDay && pickedDay >= start && pickedDay <= end ? pickedDay : null;
   const href = (q: Record<string, string>) => "/calendar?" + new URLSearchParams({ view, hm: month.param, ...q }).toString();
 
   const supabase = await createClient();
@@ -74,6 +78,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             <Link className="btn-secondary" href={`/calendar?view=${view}`}>Today</Link>
             <Link className="btn-secondary" href={href({ hm: month.next })}>Next ←</Link>
           </div>
+          <GoToDate href={`/calendar?view=${view}&date={date}`} />
         </div>
       </div>
 
@@ -102,9 +107,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         {canEdit && (
           <form action={updateDay} className="ml-auto flex flex-wrap items-center gap-2">
             <input type="hidden" name="op" value="test_many" />
-            <input className="input w-40 py-1" type="date" name="days" required aria-label="Test date" />
-            <input className="input w-40 py-1" type="date" name="days" aria-label="Another test date" />
-            <input className="input w-40 py-1" type="date" name="days" aria-label="Another test date" />
+            <DateField className="w-64" name="days" required ariaLabel="Test date" />
+            <DateField className="w-64" name="days" ariaLabel="Another test date" />
+            <DateField className="w-64" name="days" ariaLabel="Another test date" />
             <button className="btn-secondary px-3 py-1" type="submit">Add test dates</button>
           </form>
         )}

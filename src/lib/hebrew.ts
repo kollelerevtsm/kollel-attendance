@@ -116,6 +116,12 @@ export interface HebrewMonthRange {
  * that night, so the month runs from the evening that begins the 1st to the evening that begins the last day.
  * `param` is "year-month" (Hebcal month numbers: Nisan = 1 … Adar II = 13); empty = the month of `today`'s night.
  */
+/** The calendar page's month (night-based) that a date falls in, as its "year-month" parameter. */
+export function hebrewMonthParamFor(date: string): string {
+  const night = new HDate(toDate(addDays(date, 1)));
+  return `${night.getFullYear()}-${night.getMonth()}`;
+}
+
 export function hebrewMonthRange(param: string | undefined, today: string): HebrewMonthRange {
   let year: number, month: number;
   const m = param ? /^(\d{4})-(\d{1,2})$/.exec(param) : null;

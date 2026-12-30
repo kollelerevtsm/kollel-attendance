@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GoToDate } from "@/components/GoToDate";
 import { displayName } from "@/lib/names";
 import { requireRole, STAFF, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -48,6 +49,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
           <Link className="btn-secondary" href="/attendance">This week</Link>
           <Link className="btn-secondary" href={`/attendance?week=${addDays(week, 7)}`}>Next →</Link>
         </div>
+        <GoToDate href="/attendance?week={date}" label="Go to the week of a date" />
       </PageTitle>
       <p className="-mt-4 mb-4 text-lg text-gray-700" dir="rtl">{parshaOfWeek(week)}</p>
       <Notice error={typeof sp.error === "string" ? sp.error : undefined} message={typeof sp.message === "string" ? sp.message : undefined} />

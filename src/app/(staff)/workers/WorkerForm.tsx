@@ -1,4 +1,5 @@
 import type { Worker } from "@/lib/workers";
+import { DateField } from "@/components/DateField";
 
 export function WorkerForm({ action, worker, rate, today, canEdit }: {
   action: (fd: FormData) => Promise<void>;
@@ -47,13 +48,13 @@ export function WorkerForm({ action, worker, rate, today, canEdit }: {
           {worker ? (
             <div>
               <label className="label" htmlFor="rate_from">New rate starts on</label>
-              <input className="input" id="rate_from" name="rate_from" type="date" defaultValue={today} />
+              <DateField id="rate_from" name="rate_from" defaultValue={today} />
               <p className="mt-1 text-xs text-gray-500">Only used if you change the rate. Hours before this date keep the old rate.</p>
             </div>
           ) : (
             <div>
               <label className="label" htmlFor="start_date">Start date</label>
-              <input className="input" id="start_date" name="start_date" type="date" defaultValue={today} />
+              <DateField id="start_date" name="start_date" defaultValue={today} />
             </div>
           )}
         </div>
