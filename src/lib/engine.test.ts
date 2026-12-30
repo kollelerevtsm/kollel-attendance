@@ -45,7 +45,7 @@ describe("buildRows", () => {
     const takers = [{ test_date: "2026-11-15", student_id: "b" }]; // Sunday test
     const at = (pin: string, t: string) => ({ student_id: null, user_pin: pin, scanned_at: t });
     const rows = buildRows({
-      nights: ["2026-11-09", "2026-11-15", "2026-11-16"], students,
+      nights: ["2026-11-09", "2026-11-15", "2026-11-16"], students, // test on Sunday Nov 15
       scans: [
         at("5678", "2026-11-10T01:28:00Z"), at("5678", "2026-11-10T02:45:00Z"), // b, Mon Nov 9
         at("1234", "2026-11-10T01:25:00Z"), at("1234", "2026-11-10T02:30:00Z"), // a, Mon Nov 9
