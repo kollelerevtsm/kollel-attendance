@@ -20,3 +20,6 @@ drop policy if exists test_topups_write on test_topups;
 create policy test_topups_read on test_topups for select using (is_staff());
 create policy test_topups_write on test_topups for all
   using (current_app_role() in ('admin', 'payroll')) with check (current_app_role() in ('admin', 'payroll'));
+
+-- Top-ups only for nights from the day this change is made on, so periods paid under the old rule aren't paid again.
+alter table settings add column if not exists topups_from date default (now() at time zone 'America/New_York')::date;

@@ -30,7 +30,12 @@ export function diffTopups(stored: NightPay[], expected: NightPay[], alreadyTopp
 
 /** Every top-up not yet paid, for nights up to `upTo`. Empty if migration 0017 isn't run yet. */
 export async function outstandingTopups(upTo: string, supabase: SupabaseClient): Promise<TopupItem[]> {
-  const from = addDays(upTo, -TOPUP_LOOKBACK_DAYS);
+  const { data: st } = await supabase.from("settings").select("topups_from").eq("id", 1).maybeSingle();
+  const startedOn = (st as { topups_from?: string | null } | null)?.topups_from ?? null;
+  if (!startedOn) return []; // migration 0017 not run yet
+  const lookback = addDays(upTo, -TOPUP_LOOKBACK_DAYS);
+  const from = startedOn > lookback ? startedOn : lookback; // nights before the new rule were paid under the old one
+  if (from > upTo) return [];
   const done = await fetchAll((a, b) => supabase.from("test_topups").select("student_id,night").gte("night", from).order("night").order("student_id").range(a, b));
   if (done.error) return [];
   const expected = await previewApproved(from, upTo, supabase);
