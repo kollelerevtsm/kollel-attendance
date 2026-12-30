@@ -39,7 +39,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
   return (
     <>
-      <PageTitle title="Settings" />
+      <PageTitle title="Settings" description="Session times, pay, pay periods, holidays and special days." />
       <Notice
         error={typeof sp.error === "string" ? sp.error : undefined}
         message={typeof sp.message === "string" ? sp.message : undefined}

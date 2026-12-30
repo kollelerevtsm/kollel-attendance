@@ -42,7 +42,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
 
   return (
     <>
-      <PageTitle title={`Week of ${formatDate(week, { month: "long", day: "numeric", year: "numeric" })}`}>
+      <PageTitle title={`Week of ${formatDate(week, { month: "long", day: "numeric", year: "numeric" })}`} description="Who came each night this week and what they earned. Click a night to see its scans and fix times, or a name to see that student.">
         <div className="flex gap-2">
           <Link className="btn-secondary" href={`/attendance?week=${addDays(week, -7)}`}>← Previous</Link>
           <Link className="btn-secondary" href="/attendance">This week</Link>

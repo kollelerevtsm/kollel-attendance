@@ -5,65 +5,76 @@
 }
 
 @theme {
-  --font-sans: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-hebrew: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  /* Evening study: pine-green bookbinding, an amber reading lamp, cool paper. */
+  --font-sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-hebrew: "David Libre", "David", "Times New Roman", serif;
 
-  --color-brand-50: #f8eef0;
-  --color-brand-100: #f0dde1;
-  --color-brand-600: #8e3446;
-  --color-brand-700: #7b2d3b;
-  --color-brand-800: #64232f;
-  --color-gold-300: #dcc183;
-  --color-gold-400: #c8a04b;
-  --color-leather-700: #4a2e3b;
-  --color-leather-800: #3a2430;
-  --color-leather-900: #2b1a21;
-  --color-ink: #1e2230;
-  --color-mist: #f3f4f6;
-  --color-line: #e3e4e8;
+  --color-brand-50: #e8f3f0;
+  --color-brand-100: #cfe6e0;
+  --color-brand-600: #1d7a6f;
+  --color-brand-700: #17665c;
+  --color-brand-800: #11514a;
+  --color-gold-300: #f2c46d;
+  --color-gold-400: #e3a02f;
+  --color-leather-700: #1d4a45;
+  --color-leather-800: #163c38;
+  --color-leather-900: #0f2f2c;
+  --color-ink: #1a2725;
+  --color-mist: #f2f6f5;
+  --color-line: #dbe4e1;
 }
 
 body {
   background: var(--color-mist);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
-/* Hebrew text is set in a sefer face everywhere; English inside it stays in the UI face. */
-[dir="rtl"] {
-  font-family: var(--font-hebrew);
-}
-[dir="ltr"] {
-  font-family: var(--font-sans);
+/* Hebrew and Yiddish are set in a sefer face everywhere; English inside it stays in the UI face.
+   In the base layer, so text-size utilities still win. */
+@layer base {
+  [dir="rtl"] { font-family: var(--font-hebrew); }
+  [dir="ltr"] { font-family: var(--font-sans); }
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold-400);
+  outline: 3px solid var(--color-gold-400);
   outline-offset: 2px;
 }
 
 .input {
-  @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink shadow-[inset_0_1px_1px_rgba(30,34,48,0.04)] focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-100;
+  @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px] text-ink focus:border-brand-700 focus:outline-none focus:ring-3 focus:ring-brand-100;
 }
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50;
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-[15px] font-bold text-white hover:bg-brand-800 disabled:opacity-50;
 }
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:border-gray-300 hover:bg-gray-50;
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-[15px] font-bold text-brand-800 hover:border-brand-100 hover:bg-brand-50;
 }
 .btn-danger {
-  @apply inline-flex items-center justify-center rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50;
+  @apply inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 bg-white px-4 py-2 text-[15px] font-bold text-red-700 hover:bg-red-50;
 }
 .card {
-  @apply rounded-lg border border-line bg-white p-5;
+  @apply rounded-xl border border-line bg-white p-5 sm:p-6;
 }
 .label {
-  @apply mb-1 block text-sm font-medium text-gray-700;
+  @apply mb-1.5 block text-sm font-bold text-gray-700;
 }
 
+/* Tables: a clear header band, roomy rows, the row under the pointer lit. */
+table thead {
+  @apply bg-brand-50/70;
+}
 table thead th {
-  @apply text-xs font-semibold text-gray-500;
+  @apply text-[13px] font-bold text-brand-800;
+}
+table tbody tr:hover {
+  @apply bg-brand-50/40;
+}
+table td {
+  @apply align-middle;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -84,7 +95,7 @@ table thead th {
   width: 380px;
   height: 380px;
   transform: translate(-50%, -60%);
-  background: radial-gradient(circle, rgba(232, 200, 120, 0.75) 0%, rgba(200, 160, 75, 0.25) 35%, transparent 65%);
+  background: radial-gradient(circle, rgba(242, 196, 109, 0.75) 0%, rgba(227, 160, 47, 0.25) 35%, transparent 65%);
   filter: blur(6px);
   opacity: 0;
   animation: gemara-glow 2.6s ease-out 0.7s infinite;
@@ -146,15 +157,15 @@ table thead th {
   height: calc(100% + 12px);
   transform-origin: right center;
   transform-style: preserve-3d;
-  background: linear-gradient(135deg, #6b2335, #3a1620);
-  border: 2px solid #c8a04b;
+  background: linear-gradient(135deg, #1d5a53, #0f2f2c);
+  border: 2px solid #e3a02f;
   border-radius: 8px 0 0 8px;
-  box-shadow: inset 0 0 0 5px #4a1a26, inset 0 0 0 6px rgba(200, 160, 75, 0.6);
+  box-shadow: inset 0 0 0 5px #163c38, inset 0 0 0 6px rgba(227, 160, 47, 0.6);
   animation: gemara-open 1s cubic-bezier(0.5, 0, 0.2, 1) 0.15s forwards;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #e3c47d;
+  color: #f2c46d;
   font-family: var(--font-hebrew);
   font-size: 28px;
   font-weight: 700;
@@ -165,7 +176,7 @@ table thead th {
   top: -6px;
   width: 14px;
   height: calc(100% + 12px);
-  background: linear-gradient(to right, #3a1620, #6b2335, #3a1620);
+  background: linear-gradient(to right, #0f2f2c, #1d5a53, #0f2f2c);
   border-radius: 3px;
 }
 .gemara-under {
@@ -174,7 +185,7 @@ table thead th {
   top: -6px;
   width: calc(100% + 12px);
   height: calc(100% + 12px);
-  background: #4a1a26;
+  background: #163c38;
   border-radius: 8px;
 }
 @keyframes gemara-open {

@@ -11,7 +11,7 @@ export default async function CheckSetupPage({ searchParams }: PageProps<"/payro
 
   return (
     <>
-      <PageTitle title="Check setup">
+      <PageTitle title="Check setup" description="Your bank details and check numbers, for printing checks.">
         <Link className="btn-secondary" href="/payroll">Back</Link>
       </PageTitle>
       <Notice error={typeof sp.error === "string" ? sp.error : undefined} message={typeof sp.message === "string" ? sp.message : undefined} />

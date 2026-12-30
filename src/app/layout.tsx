@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/source-sans-3";
-import "@fontsource/frank-ruhl-libre/400.css";
-import "@fontsource/frank-ruhl-libre/700.css";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "@fontsource/david-libre/hebrew-400.css";
+import "@fontsource/david-libre/hebrew-700.css";
+import "@fontsource/david-libre/400.css";
+import "@fontsource/david-libre/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

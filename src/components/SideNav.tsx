@@ -35,13 +35,13 @@ const GROUPS: { label?: string; items: Item[] }[] = [
 export function SideNav({ role }: { role: Role }) {
   const path = usePathname();
   return (
-    <nav className="flex flex-col gap-5 px-3" aria-label="Main">
+    <nav className="flex flex-col gap-6 px-3" aria-label="Main">
       {GROUPS.map((g, i) => {
         const items = g.items.filter((it) => it.roles.includes(role));
         if (!items.length) return null;
         return (
           <div key={i}>
-            {g.label && <p className="mb-1 px-3 text-xs font-medium text-white/40">{g.label}</p>}
+            {g.label && <p className="mb-1.5 px-3 text-[13px] text-white/55">{g.label}</p>}
             <ul className="space-y-0.5">
               {items.map((it) => {
                 const active = path === it.href || path.startsWith(it.href + "/");
@@ -51,12 +51,11 @@ export function SideNav({ role }: { role: Role }) {
                     <Link
                       href={it.href}
                       aria-current={active ? "page" : undefined}
-                      className={`relative flex items-center gap-3 rounded-md px-3 py-2 text-[15px] ${
-                        active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[16px] ${
+                        active ? "bg-white font-bold text-leather-900" : "text-white/85 hover:bg-white/10 hover:text-white"
                       }`}
                     >
-                      {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-gold-400" aria-hidden />}
-                      <Icon size={18} strokeWidth={1.8} className={active ? "text-gold-300" : ""} aria-hidden />
+                      <Icon size={20} strokeWidth={2} className={active ? "text-brand-700" : "text-gold-300"} aria-hidden />
                       {it.label}
                     </Link>
                   </li>

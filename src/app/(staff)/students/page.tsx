@@ -17,7 +17,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
 
   return (
     <>
-      <PageTitle title={`Students (${students.length})`}>
+      <PageTitle title={`Students (${students.length})`} description="Click a student to see his attendance and fix his clock-ins.">
         <div className="flex flex-wrap gap-2">
           <Link className="btn-secondary" href={showInactive ? "/students" : "/students?all=1"}>
             {showInactive ? "Hide inactive" : "Show inactive"}

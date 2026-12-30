@@ -44,7 +44,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
 
   return (
     <>
-      <PageTitle title="Test sheet">
+      <PageTitle title="Test sheet" description="Tick who took each test. Scanning the test finger ticks a student by itself.">
         <div className="flex flex-wrap gap-2">
           {testDates.map((d) => (
             <Link key={d} href={`/tests?date=${d}`} className={d === selected ? "btn" : "btn-secondary"}>

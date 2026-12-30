@@ -29,7 +29,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
 
   return (
     <>
-      <PageTitle title="Workers">
+      <PageTitle title="Workers" description="Hourly workers like cleaning, paid separately from the students.">
         {canEdit && <Link className="btn" href="/workers/new">Add worker</Link>}
       </PageTitle>
       <Notice error={error ? ((error.message.includes("does not exist") || error.message.includes("schema cache")) ? "The Workers page needs a one-time database update: run 0012_workers.sql in Supabase (SQL Editor)." : error.message) : typeof sp.error === "string" ? sp.error : undefined}

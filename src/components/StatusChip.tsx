@@ -1,17 +1,17 @@
 import { STATUS_LABEL, type NightStatus } from "@/lib/rules";
 
 const STYLE: Record<NightStatus, string> = {
-  paid: "bg-green-100 text-green-800",
-  test: "bg-amber-100 text-amber-800",
-  short: "bg-orange-100 text-orange-800",
-  absent: "bg-gray-100 text-gray-600",
-  missing_in: "bg-red-100 text-red-800",
-  missing_out: "bg-red-100 text-red-800",
+  paid: "bg-brand-50 text-brand-800 ring-brand-100",
+  test: "bg-amber-50 text-amber-900 ring-amber-200",
+  short: "bg-orange-50 text-orange-900 ring-orange-200",
+  absent: "bg-gray-50 text-gray-600 ring-gray-200",
+  missing_in: "bg-red-50 text-red-800 ring-red-200",
+  missing_out: "bg-red-50 text-red-800 ring-red-200",
 };
 
 export function StatusChip({ status, amount }: { status: NightStatus; amount?: number }) {
   return (
-    <span className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${STYLE[status]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-bold ring-1 ring-inset ${STYLE[status]}`}>
       {STATUS_LABEL[status]}
       {amount !== undefined && amount > 0 && ` $${amount}`}
     </span>

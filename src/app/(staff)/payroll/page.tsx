@@ -28,7 +28,7 @@ export default async function PayrollPage() {
 
   return (
     <>
-      <PageTitle title="Payroll">
+      <PageTitle title="Payroll" description="Pick a pay period to see what each student gets and print the checks.">
         {["admin", "payroll"].includes(me.role) && <Link className="btn-secondary" href="/payroll/check-setup">Check setup</Link>}
       </PageTitle>
       <p className="mb-4 text-sm text-gray-600">

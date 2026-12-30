@@ -11,7 +11,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
 
   return (
     <>
-      <PageTitle title="Staff logins" />
+      <PageTitle title="Staff logins" description="Who can sign in to run the kollel: the principal and payroll." />
       <Notice
         error={typeof sp.error === "string" ? sp.error : undefined}
         message={typeof sp.message === "string" ? sp.message : undefined}

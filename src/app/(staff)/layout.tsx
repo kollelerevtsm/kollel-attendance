@@ -23,7 +23,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <Link href="/dashboard" className="block px-4 pb-6 pt-7">
         <Brand hebrewDate={`ליל ${tonight.hebrewDate}`} />
       </Link>
-      <div className="mx-6 mb-5 h-px bg-gradient-to-r from-transparent via-gold-400/40 to-transparent" aria-hidden />
+      <div className="mx-4 mb-5 h-px bg-white/15" aria-hidden />
       <SideNav role={profile.role} />
     </>
   );
@@ -31,18 +31,18 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     <div className="flex min-h-screen overflow-x-clip">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col overflow-y-auto bg-leather-900 pb-6 lg:flex print:hidden">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col overflow-y-auto bg-leather-900 pb-6 lg:flex print:hidden">
         {sidebar}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         {/* Top bar */}
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:px-4 lg:px-8 print:hidden">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:px-4 lg:px-8 print:hidden">
           <MobileNav>{sidebar}</MobileNav>
-          <p className="truncate text-sm text-gray-600" dir="rtl">{parshaOfWeek(today)}</p>
+          <p className="truncate text-[17px] font-bold text-leather-900" dir="rtl">{parshaOfWeek(today)}</p>
           <details className="relative ml-auto">
             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-gray-100">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-leather-800 text-xs font-semibold text-gold-300">{initials}</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">{initials}</span>
               <span className="hidden text-sm sm:block">
                 <span className="font-medium">{name}</span>
                 <span className="text-gray-500"> · {ROLE_LABEL[profile.role]}</span>
@@ -61,7 +61,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </details>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-4 sm:py-8 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8 lg:px-10">{children}</main>
       </div>
     </div>
   );
