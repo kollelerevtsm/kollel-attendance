@@ -66,7 +66,6 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
         const rows = byStudent.get(s.id) ?? [];
         const count = (st: NightStatus[]) => rows.filter((r) => st.includes(r.status)).length;
         const total = rows.reduce((sum, r) => sum + Number(r.amount), 0);
-        const paid = rows.filter((r) => alreadyPaid(s.id, r.night)).reduce((sum, r) => sum + Number(r.amount), 0);
         const minutes = rows.reduce((sum, r) => sum + onClock(r), 0);
         const took = (tests ?? []).filter((t) => t.student_id === s.id).map((t) => formatDate(t.test_date));
         return (
@@ -87,30 +86,18 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
                 </div>
               </div>
 
-              <div className="mb-2 grid grid-cols-4 gap-2 text-center">
+              <div className="mb-4 grid grid-cols-6 gap-2 text-center">
                 {[
-                  ["שעות געקלאקט", hm(minutes), "פון אריינקומען ביז ארויסגיין"],
-                  ["סך הכל פארדינט", `$${total.toFixed(2)}`, ""],
-                  ["שוין באצאלט", `$${paid.toFixed(2)}`, ""],
-                  ["נאך צו באצאלן", `$${(total - paid).toFixed(2)}`, ""],
-                ].map(([k, v, sub]) => (
-                  <div key={k} className="rep-box">
-                    <p className="text-[10pt]">{k}</p>
-                    <p className="text-[17pt] font-bold" dir="ltr">{v}</p>
-                    {sub && <p className="text-[8pt]">{sub}</p>}
-                  </div>
-                ))}
-              </div>
-              <div className="mb-4 grid grid-cols-4 gap-2 text-center">
-                {[
+                  ["שעות געקלאקט", hm(minutes)],
+                  ["סך הכל פארדינט", `$${total.toFixed(2)}`],
                   ["נעכט באצאלט", count(["paid", "test"])],
                   ["צו קורץ", count(["short"])],
                   ["פעלט א סקען", count(["missing_in", "missing_out"])],
                   ["נישט געווען", count(["absent"])],
                 ].map(([k, v]) => (
-                  <div key={k as string} className="rep-box py-1">
-                    <p className="text-[10pt]">{k}</p>
-                    <p className="text-[14pt] font-bold">{v}</p>
+                  <div key={k as string} className="rep-box">
+                    <p className="text-[9.5pt]">{k}</p>
+                    <p className="text-[15pt] font-bold" dir="ltr">{v}</p>
                   </div>
                 ))}
               </div>

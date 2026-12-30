@@ -1,7 +1,7 @@
 // Turns scans into one attendance row per student per session night.
 // Pure function: the database loading/saving lives in attendance.ts.
 
-import { addDays, computeNight, normalizePin, zonedTimeToDate, weekday, type NightStatus, type PayPeriod, type Settings } from "./rules";
+import { addDays, computeNight, normalizePin, zonedTimeToDate, testRateApplies, weekday, type NightStatus, type PayPeriod, type Settings } from "./rules";
 
 export interface EngineStudent {
   id: string;
@@ -94,9 +94,7 @@ export function buildRows(input: {
       if (s.start_date > night && !scannedOn(s.id, night, rules.timezone)) continue;
       const took = tookByStudent.get(s.id) ?? new Set<string>();
       const fix = manual.get(rowKey(s.id, night));
-      // The nights before a test stay at the regular rate here. Taking the test adds the difference
-      // as a test bonus on the payroll of the period the test is in (see topups.ts).
-      const testRateActive = false;
+      const testRateActive = testRateApplies(night, testDates, took);
       const r = computeNight({
         night,
         scans: scansByStudent.get(s.id) ?? [],
@@ -115,7 +113,7 @@ export function buildRows(input: {
         status: r.status,
         rate: r.rate,
         amount: r.amount,
-        test_rate_applied: r.status === "test",
+        test_rate_applied: r.rate === rules.test_rate && (testRateActive || r.status === "test"),
         reason: fix?.manual_note ? `${r.reason} (fixed: ${fix.manual_note})` : r.reason,
         manual_clock_in: fix?.manual_clock_in ?? null,
         manual_clock_out: fix?.manual_clock_out ?? null,
@@ -176,24 +174,23 @@ export function weeksIn(start: string, end: string): string[] {
 }
 
 /**
- * Pay periods by test (בחינה), newest first. Each test closes a period: from the night after the
- * previous test through the test night itself, because a test pays for the nights before it.
- * The current period runs to the next scheduled test, or to today if none is set.
+ * Pay periods by test (בחינה), newest first, always in full weeks. A period runs from the Sunday of a
+ * test's week to the end of the week before the next test's week: the next test sets its rate, and that
+ * test's own week starts the following period. The current period runs to today if no next test is set.
  * Nights before the first test start at `firstNight`.
  */
 export function testPeriods(testDates: string[], today: string, firstNight: string | null, count: number) {
-  const tests = [...new Set(testDates)].sort();
+  const starts = [...new Set(testDates.map(weekStartOf))].sort(); // two tests in one week make one boundary
   const out: { start: string; end: string }[] = [];
-  let start = firstNight;
-  for (const t of tests) {
-    const from = start ?? t;
-    if (from > today) break;
-    if (from <= t) out.push({ start: from, end: t });
-    start = addDays(t, 1);
+  if (starts.length === 0) {
+    if (firstNight && firstNight <= today) out.push({ start: firstNight, end: today });
+    return out;
   }
-  if (start && start <= today) {
-    const next = tests.find((t) => t >= start!);
-    if (!next) out.push({ start, end: today });
+  if (firstNight && firstNight < starts[0]) out.push({ start: firstNight, end: addDays(starts[0], -1) });
+  for (let i = 0; i < starts.length; i++) {
+    if (starts[i] > today) break;
+    const end = i + 1 < starts.length ? addDays(starts[i + 1], -1) : today;
+    out.push({ start: starts[i], end });
   }
   return out.reverse().slice(0, count);
 }

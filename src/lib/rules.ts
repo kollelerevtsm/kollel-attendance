@@ -123,9 +123,10 @@ export function isSessionNight(
 // ── Test rate ────────────────────────────────────────────────
 
 /**
- * A test covers the nights learned before it: from the night after the previous test through
- * the test night itself. A student earns the test rate on a night if he took the test that
- * covers it (the first test on or after that night). Nights after the last test wait for the next one.
+ * Pay runs in full weeks (Sunday to Thursday). A test sets the rate for the weeks before it: every night
+ * from the week after the previous test's week, through the end of the week before the test's own week.
+ * The test's week (the test night included) goes with the next period. A student earns the test rate on a
+ * night if he took the test that covers it. The test night itself is paid as a test night (see computeNight).
  */
 export function testRateApplies(
   night: string,
@@ -136,18 +137,24 @@ export function testRateApplies(
   return covering !== null && datesStudentTookTest.has(covering);
 }
 
-/** The test that covers a night: the first test on or after it. */
+/** Sunday of a date's week. */
+export function weekStart(date: string): string {
+  return addDays(date, -weekday(date));
+}
+
+/** The test that sets the rate for a night: the first test in a later week than the night's week. */
 export function coveringTest(night: string, testDates: string[]): string | null {
+  const w = weekStart(night);
   let next: string | null = null;
-  for (const t of testDates) if (t >= night && (next === null || t < next)) next = t;
+  for (const t of testDates) if (weekStart(t) > w && (next === null || t < next)) next = t;
   return next;
 }
 
-/** The first night a test covers: the night after the previous test (or `fallback` if there's none). */
+/** The first night a test covers: the Sunday after the previous test's week (or `fallback` if there's none). */
 export function testCoversFrom(test: string, testDates: string[], fallback: string): string {
   let prev: string | null = null;
-  for (const t of testDates) if (t < test && (prev === null || t > prev)) prev = t;
-  return prev ? addDays(prev, 1) : fallback;
+  for (const t of testDates) if (weekStart(t) < weekStart(test) && (prev === null || t > prev)) prev = t;
+  return prev ? addDays(weekStart(prev), 7) : fallback;
 }
 
 // ── One student, one night ───────────────────────────────────

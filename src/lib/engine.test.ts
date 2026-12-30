@@ -41,24 +41,24 @@ describe("buildRows", () => {
     expect(b.reason).toContain("forgot to scan");
   });
 
-  it("the test night pays without clocking in; nights before it stay regular (bonus comes separately)", () => {
-    const takers = [{ test_date: "2026-11-10", student_id: "b" }];
+  it("a test sets the rate for the weeks before it; the test night pays without clocking in", () => {
+    const takers = [{ test_date: "2026-11-15", student_id: "b" }]; // Sunday test
+    const at = (pin: string, t: string) => ({ student_id: null, user_pin: pin, scanned_at: t });
     const rows = buildRows({
-      nights: ["2026-11-09", "2026-11-10", "2026-11-11"], students,
-      scans: [...scans, // both attend Nov 9
-        { student_id: null, user_pin: "5678", scanned_at: "2026-11-10T01:28:00Z" }, // b on time
-        { student_id: null, user_pin: "5678", scanned_at: "2026-11-10T02:45:00Z" }, // b clocks out
-        { student_id: null, user_pin: "1234", scanned_at: "2026-11-11T01:25:00Z" }, // a attends the test night
-        { student_id: null, user_pin: "1234", scanned_at: "2026-11-11T02:30:00Z" },
-        { student_id: null, user_pin: "5678", scanned_at: "2026-11-12T01:25:00Z" }, // b attends after the test
-        { student_id: null, user_pin: "5678", scanned_at: "2026-11-12T02:30:00Z" }],
-      testDates: ["2026-11-10"], takers, manual: new Map(), settings,
+      nights: ["2026-11-09", "2026-11-15", "2026-11-16"], students,
+      scans: [
+        at("5678", "2026-11-10T01:28:00Z"), at("5678", "2026-11-10T02:45:00Z"), // b, Mon Nov 9
+        at("1234", "2026-11-10T01:25:00Z"), at("1234", "2026-11-10T02:30:00Z"), // a, Mon Nov 9
+        at("1234", "2026-11-16T01:25:00Z"), at("1234", "2026-11-16T02:30:00Z"), // a, test night
+        at("5678", "2026-11-17T01:25:00Z"), at("5678", "2026-11-17T02:30:00Z"), // b, Mon Nov 16
+      ],
+      testDates: ["2026-11-15"], takers, manual: new Map(), settings,
     });
     const get = (id: string, n: string) => rows.find((r) => r.student_id === id && r.night === n)!;
-    expect([get("b", "2026-11-09").amount, get("b", "2026-11-09").test_rate_applied]).toEqual([15, false]); // before the test: regular here, the difference comes as a test bonus
-    expect([get("b", "2026-11-10").status, get("b", "2026-11-10").amount]).toEqual(["test", 20]); // test night, no clock-in
-    expect([get("b", "2026-11-11").amount, get("b", "2026-11-11").test_rate_applied]).toEqual([15, false]); // waits for the next test
-    expect([get("a", "2026-11-09").amount, get("a", "2026-11-10").amount]).toEqual([15, 15]); // no test: regular, must clock in
+    expect([get("b", "2026-11-09").amount, get("b", "2026-11-09").test_rate_applied]).toEqual([20, true]); // week before the test: test rate
+    expect([get("b", "2026-11-15").status, get("b", "2026-11-15").amount]).toEqual(["test", 20]); // test night, no clock-in
+    expect([get("b", "2026-11-16").amount, get("b", "2026-11-16").test_rate_applied]).toEqual([15, false]); // test's week: next period, waits for the next test
+    expect([get("a", "2026-11-09").amount, get("a", "2026-11-15").amount]).toEqual([15, 15]); // no test: regular, must clock in
   });
 });
 
@@ -139,18 +139,16 @@ describe("test ID", () => {
 });
 
 describe("test-to-test pay periods", () => {
-  it("ends each period on its test night (a test pays for the nights before it)", () => {
-    expect(testPeriods(["2026-11-15", "2026-12-13", "2027-01-10"], "2026-12-20", "2026-11-02", 5)).toEqual([
-      { start: "2026-12-14", end: "2027-01-10" },
-      { start: "2026-11-16", end: "2026-12-13" },
-      { start: "2026-11-02", end: "2026-11-15" },
+  it("runs in full weeks: from a test's week to the end of the week before the next test", () => {
+    // Tests on Sun Nov 15, Tue Dec 15 and Sun Jan 10
+    expect(testPeriods(["2026-11-15", "2026-12-15", "2027-01-10"], "2026-12-20", "2026-11-02", 5)).toEqual([
+      { start: "2026-12-13", end: "2027-01-09" },
+      { start: "2026-11-15", end: "2026-12-12" },
+      { start: "2026-11-02", end: "2026-11-14" },
     ]);
   });
   it("runs the current period to today when no next test is set", () => {
-    expect(testPeriods(["2026-11-15"], "2026-11-20", null, 5)).toEqual([
-      { start: "2026-11-16", end: "2026-11-20" },
-      { start: "2026-11-15", end: "2026-11-15" },
-    ]);
+    expect(testPeriods(["2026-11-17"], "2026-11-20", null, 5)).toEqual([{ start: "2026-11-15", end: "2026-11-20" }]);
   });
 });
 

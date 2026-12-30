@@ -59,10 +59,10 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
       />
       <h2 className="mb-2 text-lg font-semibold" dir="rtl">בחינה: {formatDate(selected, { year: "numeric" })}</h2>
       <p className="mb-4 text-sm text-gray-600">
-        This test pays for the nights before it{prevTest ? `, from ${formatDate(addDay(prevTest, 1))}` : ""} through the test night.
-        Students ticked here get ${nowRates.test_rate} a night for those nights, and are paid for the test night without clocking in.
-        Those nights are paid at ${nowRates.base_rate} in their own weeks; the difference is paid as a <strong>test bonus</strong> on the payroll of the week of the test.
+        Pay goes by full weeks. This test sets the rate for the weeks before its own week{prevTest ? `, from ${formatDate(addDay(prevTest, 7 - new Date(prevTest + "T12:00:00Z").getUTCDay()))}` : ""}.
+        Students ticked here get ${nowRates.test_rate} a night for those nights. The test&apos;s own week, test night included, goes on the next period&apos;s payroll; the test night is paid without clocking in.
         Everyone else gets ${nowRates.base_rate} and must clock in as usual.
+        If those nights were already approved or paid, the difference is added as a <strong>test top-up</strong> on the next payroll.
       </p>
       <p className={`mb-4 text-sm ${closed ? "text-gray-600" : "text-green-800"}`}>
         {closed

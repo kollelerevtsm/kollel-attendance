@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/payroll/[period
   const info = await periodInfo(p.start, p.end);
   const totals = await periodTotals(p.start, p.end, info.status === "paid" ? info.paidRow?.id : undefined);
   const lines = [
-    ["Student", "Nights at base rate", "Nights at test rate", "Test bonus", "Amount", "Check number", "Check date"],
+    ["Student", "Nights at base rate", "Nights at test rate", "Test top-up", "Amount", "Check number", "Check date"],
     ...totals.map((t) => [t.name, t.base_nights, t.test_nights, (t.topup_amount ?? 0).toFixed(2), t.amount.toFixed(2), t.check_number, t.check_date]),
     ["Total", totals.reduce((s, t) => s + t.base_nights, 0), totals.reduce((s, t) => s + t.test_nights, 0), totals.reduce((s, t) => s + (t.topup_amount ?? 0), 0).toFixed(2), totals.reduce((s, t) => s + t.amount, 0).toFixed(2), "", ""],
   ];

@@ -1,26 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { testBonuses } from "./topups";
+import { diffTopups } from "./topups";
 
-const n = (student_id: string, night: string, amount: number, test_rate_applied = false) => ({ student_id, night, amount, test_rate_applied });
-const tests = ["2026-12-20", "2027-01-17"];
-const diff = () => 8; // test rate $16 − regular $8
+const n = (student_id: string, night: string, amount: number, test_rate_applied: boolean) => ({ student_id, night, amount, test_rate_applied });
 
-describe("test bonus", () => {
-  it("pays the difference for each paid night the test covers, on the test's payroll", () => {
-    const stored = [n("a", "2026-12-21", 8), n("a", "2026-12-22", 0), n("a", "2027-01-16", 8), n("b", "2026-12-21", 8)];
-    const takers = [{ test_date: "2027-01-17", student_id: "a" }];
-    expect(testBonuses(stored, tests, takers, diff, new Set(), "2026-12-30")).toEqual([
-      { student_id: "a", night: "2026-12-21", amount: 8, test_date: "2027-01-17" },
-      { student_id: "a", night: "2027-01-16", amount: 8, test_date: "2027-01-17" },
+describe("test top-ups", () => {
+  it("owes the difference for nights paid at the regular rate before the test was ticked", () => {
+    const stored = [n("a", "2026-12-01", 15, false), n("a", "2026-12-02", 0, false), n("b", "2026-12-01", 15, false)];
+    const expected = [n("a", "2026-12-01", 20, true), n("a", "2026-12-02", 20, true), n("b", "2026-12-01", 15, false)];
+    expect(diffTopups(stored, expected, new Set())).toEqual([
+      { student_id: "a", night: "2026-12-01", amount: 5 },
+      { student_id: "a", night: "2026-12-02", amount: 20 }, // test night paid without clocking in
     ]);
   });
-  it("pays each night once, and nothing for tests before the new rule started", () => {
-    const takers = [{ test_date: "2027-01-17", student_id: "a" }, { test_date: "2026-12-20", student_id: "a" }];
-    const stored = [n("a", "2026-12-21", 8), n("a", "2026-12-10", 8)];
-    expect(testBonuses(stored, tests, takers, diff, new Set(["a|2026-12-21"]), "2026-12-30")).toEqual([]);
+  it("pays each top-up only once", () => {
+    const stored = [n("a", "2026-12-01", 15, false)];
+    const expected = [n("a", "2026-12-01", 20, true)];
+    expect(diffTopups(stored, expected, new Set(["a|2026-12-01"]))).toEqual([]);
   });
-  it("skips nights already paid at the test rate and the test night itself", () => {
-    const takers = [{ test_date: "2027-01-17", student_id: "a" }];
-    expect(testBonuses([n("a", "2027-01-10", 16, true), n("a", "2027-01-17", 16, true)], tests, takers, diff, new Set(), "2026-12-30")).toEqual([]);
+  it("owes nothing when the night already had the test rate", () => {
+    expect(diffTopups([n("a", "2026-12-01", 20, true)], [n("a", "2026-12-01", 20, true)], new Set())).toEqual([]);
   });
 });
