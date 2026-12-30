@@ -8,6 +8,8 @@ import { addDays, minutesToLabel, timeToMinutes } from "@/lib/rules";
 import { approvedWeeks, sessionNights } from "@/lib/attendance";
 import { weekStartOf } from "@/lib/engine";
 import { loadCalendar } from "@/lib/calendarData";
+import { fetchAll } from "@/lib/fetchAll";
+import { owedByPeriod } from "@/lib/payroll";
 
 export default async function Dashboard() {
   await requireRole(...STAFF);
@@ -27,6 +29,19 @@ export default async function Dashboard() {
     sessionNights(addDays(week, -28), addDays(week, -1), supabase),
   ]);
   const waiting = [...new Set(recentNights.map(weekStartOf))].filter((w) => !approved.has(w));
+
+  // Money and learning, all students together.
+  const [{ data: pays }, learned, owed] = await Promise.all([
+    supabase.from("payments").select("amount"),
+    fetchAll((a, b) => supabase.from("attendance_nights").select("night,minutes").gt("minutes", 0).order("night").order("student_id").range(a, b)),
+    owedByPeriod(settings, today),
+  ]);
+  const paidSoFar = (pays ?? []).reduce((sum, p) => sum + Number(p.amount), 0);
+  const owedNow = owed.rows.reduce((sum, r) => sum + r.total, 0);
+  const minutesAll = (learned.data ?? []).reduce((sum, r) => sum + Number(r.minutes), 0);
+  const minutesWeek = (learned.data ?? []).filter((r) => r.night >= week).reduce((sum, r) => sum + Number(r.minutes), 0);
+  const hours = (m: number) => (m / 60).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const cal = await loadCalendar(today, today);
   const session = cal.isOn(today);
@@ -73,6 +88,26 @@ export default async function Dashboard() {
           </div>
         )}
       </section>
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <Link href="/payroll" className="card block hover:border-brand-100 hover:bg-brand-50/40">
+          <p className="text-sm text-gray-600">Paid so far</p>
+          <p className="text-3xl font-bold text-leather-900">{money(paidSoFar)}</p>
+          <p className="text-sm text-gray-500">All checks recorded</p>
+        </Link>
+        <Link href="/payroll" className="card block hover:border-brand-100 hover:bg-brand-50/40">
+          <p className="text-sm text-gray-600">Owed now</p>
+          <p className="text-3xl font-bold text-brand-700">{money(owedNow)}</p>
+          <p className="text-sm text-gray-500">
+            {owed.running ? `Plus ${money(owed.running.total)} so far in the period still running` : "Pay periods that have ended"}
+          </p>
+        </Link>
+        <div className="card">
+          <p className="text-sm text-gray-600" dir="rtl">שעות תורה</p>
+          <p className="text-3xl font-bold text-leather-900">{hours(minutesAll)} <span className="text-lg font-normal text-gray-600">hours learned</span></p>
+          <p className="text-sm text-gray-500">{hours(minutesWeek)} hours this week · all students, time in session</p>
+        </div>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2">
