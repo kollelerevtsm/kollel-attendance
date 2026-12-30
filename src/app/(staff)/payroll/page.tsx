@@ -61,7 +61,9 @@ export default async function PayrollPage() {
                 <tr key={r.student_id} className="border-b last:border-0">
                   <td className="whitespace-nowrap px-4 py-2.5" dir="auto"><Link className="text-brand-700 hover:underline" href={`/students/${r.student_id}`}>{r.name}</Link></td>
                   {owed.periods.map((p) => (
-                    <td key={p.key} className="px-4 py-2.5 text-right">{r.byPeriod[p.key] ? `$${r.byPeriod[p.key].toFixed(2)}` : <span className="text-gray-300">—</span>}</td>
+                    <td key={p.key} className="px-4 py-2.5 text-right">{r.byPeriod[p.key] ? (
+                      <Link className="text-brand-700 hover:underline" href={`/students/${r.student_id}?period=${p.key}`} title="Open his attendance for this period">${r.byPeriod[p.key].toFixed(2)}</Link>
+                    ) : <span className="text-gray-300">—</span>}</td>
                   ))}
                   <td className="px-4 py-2.5 text-right font-bold">${r.total.toFixed(2)}</td>
                 </tr>
