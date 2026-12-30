@@ -37,7 +37,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
     supabase.from("test_takers").select("student_id,source").eq("test_date", selected),
   ]);
   const took = new Map((takers ?? []).map((t) => [t.student_id as string, t.source as string]));
-  const prevTest = [...testDates].reverse().find((d) => d < selected);
+  const prevTest = testDates.find((d) => d < selected); // the list is newest first
   const closesOn = addDay(selected, settings.test_claim_days ?? 0);
   const closed = today > closesOn;
   const locked = false; // the test sheet can always be changed; the window only limits test-finger scans
@@ -57,6 +57,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
         error={typeof sp.error === "string" ? sp.error : undefined}
         message={typeof sp.message === "string" ? sp.message : undefined}
       />
+      <h2 className="mb-2 text-lg font-semibold" dir="rtl">בחינה: {formatDate(selected, { year: "numeric" })}</h2>
       <p className="mb-4 text-sm text-gray-600">
         This test pays for the nights before it{prevTest ? `, from ${formatDate(addDay(prevTest, 1))}` : ""} through the test night.
         Students ticked here get ${nowRates.test_rate} a night for those nights, and are paid for the test night without clocking in.
