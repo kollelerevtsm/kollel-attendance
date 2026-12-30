@@ -198,9 +198,13 @@ export async function unpaidPeriods(settings: Settings, today: string) {
  * Only periods that owe anything are included.
  */
 export async function owedByPeriod(settings: Settings, today: string) {
-  const periods = await unpaidPeriods(settings, today);
+  const all = await unpaidPeriods(settings, today);
+  // Only periods that have ended are owed; the one still running isn't due yet.
+  const periods = all.filter((p) => p.end < today);
+  const running = all.find((p) => p.end >= today) ?? null;
   const per = await Promise.all(periods.map(async (p) => ({ ...p, totals: await periodTotals(p.start, p.end) })));
   const used = per.filter((p) => p.totals.some((t) => t.amount > 0));
+  const runningTotal = running ? (await periodTotals(running.start, running.end)).reduce((sum, t) => sum + t.amount, 0) : 0;
   const students = new Map<string, { student_id: string; name: string; byPeriod: Record<string, number>; total: number }>();
   for (const p of used) {
     const key = `${p.start}_${p.end}`;
@@ -215,5 +219,6 @@ export async function owedByPeriod(settings: Settings, today: string) {
   return {
     periods: used.map((p) => ({ start: p.start, end: p.end, key: `${p.start}_${p.end}` })),
     rows: [...students.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    running: running ? { ...running, total: Math.round(runningTotal * 100) / 100 } : null,
   };
 }
