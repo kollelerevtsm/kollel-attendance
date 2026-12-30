@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole, STAFF } from "@/lib/auth";
 import { formatDate, getSettings, todayIn } from "@/lib/data";
-import { listPeriods, owedNow, PERIOD_LABEL, periodInfo, periodParam, periodTotals, type PeriodStatus } from "@/lib/payroll";
+import { listPeriods, owedByPeriod, PERIOD_LABEL, periodInfo, periodParam, periodTotals, type PeriodStatus } from "@/lib/payroll";
 import { PageTitle } from "@/components/Notice";
 
 const STYLE: Record<PeriodStatus, string> = {
@@ -16,7 +16,9 @@ export default async function PayrollPage() {
   const settings = await getSettings();
   const today = todayIn(settings.timezone);
   const periods = await listPeriods(settings, today, 8);
-  const owed = await owedNow(today);
+  const owed = await owedByPeriod(settings, today);
+  const owedTotal = owed.rows.reduce((sum, r) => sum + r.total, 0);
+  const range = (p: { start: string; end: string }) => `${formatDate(p.start, { month: "short", day: "numeric" })} – ${formatDate(p.end, { month: "short", day: "numeric" })}`;
   const PERIOD_NAME = { weekly: "weekly", biweekly: "every two weeks", monthly: "monthly", test: "from בחינה to בחינה" };
   const rows = await Promise.all(
     periods.map(async (p) => {
@@ -35,6 +37,53 @@ export default async function PayrollPage() {
         Pay period: <strong>{PERIOD_NAME[settings.pay_period]}</strong> (change in Settings).
         A period is ready to pay once it has ended and the principal has approved every week in it.
       </p>
+      <section className="card mb-8 p-0">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <h2 className="text-lg font-bold">What you owe now</h2>
+            <p className="text-sm text-gray-600">Every student, across all pay periods not paid yet{owed.periods.length > 1 ? ` (${owed.periods.length} periods)` : ""}. Test top-ups are included.</p>
+          </div>
+          <p className="text-right"><span className="block text-sm text-gray-600">Total</span><span className="text-3xl font-bold text-leather-900">${owedTotal.toFixed(2)}</span></p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b text-left">
+              <tr>
+                <th className="px-4 py-2.5">Student</th>
+                {owed.periods.map((p) => (
+                  <th key={p.key} className="whitespace-nowrap px-4 py-2.5 text-right"><Link className="hover:underline" href={`/payroll/${p.key}`} dir="rtl">{range(p)}</Link></th>
+                ))}
+                <th className="px-4 py-2.5 text-right">Total owed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {owed.rows.map((r) => (
+                <tr key={r.student_id} className="border-b last:border-0">
+                  <td className="whitespace-nowrap px-4 py-2.5" dir="auto"><Link className="text-brand-700 hover:underline" href={`/students/${r.student_id}`}>{r.name}</Link></td>
+                  {owed.periods.map((p) => (
+                    <td key={p.key} className="px-4 py-2.5 text-right">{r.byPeriod[p.key] ? `$${r.byPeriod[p.key].toFixed(2)}` : <span className="text-gray-300">—</span>}</td>
+                  ))}
+                  <td className="px-4 py-2.5 text-right font-bold">${r.total.toFixed(2)}</td>
+                </tr>
+              ))}
+              {owed.rows.length === 0 && <tr><td colSpan={owed.periods.length + 2} className="px-4 py-8 text-center text-gray-500">Everyone is paid up.</td></tr>}
+            </tbody>
+            {owed.rows.length > 0 && (
+              <tfoot className="border-t bg-brand-50/70 font-bold">
+                <tr>
+                  <td className="px-4 py-2.5">Total ({owed.rows.length} students)</td>
+                  {owed.periods.map((p) => (
+                    <td key={p.key} className="px-4 py-2.5 text-right">${owed.rows.reduce((sum, r) => sum + (r.byPeriod[p.key] ?? 0), 0).toFixed(2)}</td>
+                  ))}
+                  <td className="px-4 py-2.5 text-right">${owedTotal.toFixed(2)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </section>
+
+      <h2 className="mb-3 text-lg font-bold">Pay periods</h2>
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead className="border-b bg-gray-50 text-left text-gray-600">
@@ -57,31 +106,6 @@ export default async function PayrollPage() {
         </table>
       </div>
 
-      <h2 className="mb-2 mt-8 text-lg font-semibold">Owed now</h2>
-      <p className="mb-3 text-sm text-gray-600">Every paid night up to today that hasn&apos;t been paid by check yet.</p>
-      <div className="card overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-gray-50 text-left text-gray-600">
-            <tr><th className="px-4 py-2">Student</th><th className="px-4 py-2">Since</th><th className="px-4 py-2 text-right">Nights</th><th className="px-4 py-2 text-right">Owed</th></tr>
-          </thead>
-          <tbody>
-            {owed.map((o) => (
-              <tr key={o.student_id} className="border-b last:border-0">
-                <td className="px-4 py-2" dir="auto">{o.name}</td>
-                <td className="px-4 py-2 whitespace-nowrap">{formatDate(o.since, { month: "short", day: "numeric" })}</td>
-                <td className="px-4 py-2 text-right">{o.nights}</td>
-                <td className="px-4 py-2 text-right font-medium">${o.amount.toFixed(2)}</td>
-              </tr>
-            ))}
-            {owed.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-gray-500">Everyone is paid up.</td></tr>}
-          </tbody>
-          {owed.length > 0 && (
-            <tfoot className="border-t bg-gray-50 font-semibold">
-              <tr><td className="px-4 py-2" colSpan={2}>Total</td><td className="px-4 py-2 text-right">{owed.reduce((s, o) => s + o.nights, 0)}</td><td className="px-4 py-2 text-right">${owed.reduce((s, o) => s + o.amount, 0).toFixed(2)}</td></tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
     </>
   );
 }

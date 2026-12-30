@@ -89,8 +89,14 @@ export async function periodTotals(start: string, end: string, paidRowId?: strin
     totals.set(r.student_id, t);
   }
 
-  // Tests ticked after their nights were approved or paid: the difference goes on this payroll.
+  // Tests ticked after their nights were approved or paid: the difference goes on the first
+  // unpaid payroll that ends on or after that night, so it's counted on one payroll only.
+  const settings = await getSettings(supabase);
+  const open = await unpaidPeriods(settings, todayIn(settings.timezone));
+  const firstOpenFor = (night: string) => open.filter((o) => o.end >= night).sort((a, b) => a.end.localeCompare(b.end))[0];
   for (const item of await outstandingTopups(end, supabase)) {
+    const home = firstOpenFor(item.night);
+    if (home && (home.start !== start || home.end !== end)) continue;
     const t = totals.get(item.student_id) ?? {
       student_id: item.student_id, name: name.get(item.student_id) ?? "?", base_nights: 0, test_nights: 0, amount: 0, check_number: null, check_date: null,
     };
@@ -170,4 +176,44 @@ export async function owedNow(today: string): Promise<{ student_id: string; name
     owed.set(t.student_id, o);
   }
   return [...owed.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Pay periods (most recent 24) that haven't been marked as paid, oldest first. */
+export async function unpaidPeriods(settings: Settings, today: string) {
+  const supabase = await createClient();
+  const [periods, { data: paid }, { data: first }] = await Promise.all([
+    listPeriods(settings, today, 24),
+    supabase.from("pay_periods").select("period_start,period_end").eq("status", "paid"),
+    supabase.from("attendance_nights").select("night").order("night").limit(1),
+  ]);
+  const done = new Set((paid ?? []).map((p) => `${p.period_start}_${p.period_end}`));
+  const firstNight = (first?.[0]?.night as string | undefined) ?? today;
+  return periods
+    .filter((p) => !done.has(`${p.start}_${p.end}`) && p.end >= firstNight) // nothing to pay before the first night
+    .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/**
+ * What is owed to each student across every unpaid pay period, period by period, with a total.
+ * Only periods that owe anything are included.
+ */
+export async function owedByPeriod(settings: Settings, today: string) {
+  const periods = await unpaidPeriods(settings, today);
+  const per = await Promise.all(periods.map(async (p) => ({ ...p, totals: await periodTotals(p.start, p.end) })));
+  const used = per.filter((p) => p.totals.some((t) => t.amount > 0));
+  const students = new Map<string, { student_id: string; name: string; byPeriod: Record<string, number>; total: number }>();
+  for (const p of used) {
+    const key = `${p.start}_${p.end}`;
+    for (const t of p.totals) {
+      if (!(t.amount > 0)) continue;
+      const row = students.get(t.student_id) ?? { student_id: t.student_id, name: t.name, byPeriod: {}, total: 0 };
+      row.byPeriod[key] = Math.round(((row.byPeriod[key] ?? 0) + t.amount) * 100) / 100;
+      row.total = Math.round((row.total + t.amount) * 100) / 100;
+      students.set(t.student_id, row);
+    }
+  }
+  return {
+    periods: used.map((p) => ({ start: p.start, end: p.end, key: `${p.start}_${p.end}` })),
+    rows: [...students.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  };
 }
