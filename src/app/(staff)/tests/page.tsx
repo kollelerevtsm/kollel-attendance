@@ -71,7 +71,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
             ? `Open for claims until ${formatDate(closesOn)}. Students can also claim it by scanning their test finger until then. You can tick or untick anyone here at any time.`
             : "Claims are accepted only on the test night."}
       </p>
-      <form action={saveTestSheet} className="card space-y-4">
+      <form key={selected} action={saveTestSheet} className="card space-y-4">
         <input type="hidden" name="date" value={selected} />
         <fieldset disabled={!canEdit || locked} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {(students ?? []).map((s) => (
