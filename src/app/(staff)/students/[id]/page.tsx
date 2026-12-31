@@ -8,6 +8,7 @@ import { listPeriods } from "@/lib/payroll";
 import { displayName } from "@/lib/names";
 import { localParts, minutesToLabel, type NightStatus } from "@/lib/rules";
 import { Notice, PageTitle } from "@/components/Notice";
+import { AutoSelect } from "@/components/AutoSelect";
 import { StatusChip } from "@/components/StatusChip";
 import { StudentForm, type StudentRow } from "../StudentForm";
 import { updateStudent } from "../actions";
@@ -69,11 +70,10 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-lg font-semibold">Attendance: {periodLabel(period)}</h2>
         <form className="flex items-center gap-2" action={`/students/${id}`}>
-          <select className="input w-auto py-1" name="period" defaultValue={periodParam}>
-            {periods.map((p) => <option key={p.start} value={`${p.start}_${p.end}`}>{periodLabel(p)}</option>)}
-            {!periods.some((p) => p.start === period.start) && <option value={periodParam}>{periodLabel(period)}</option>}
-          </select>
-          <button className="btn-secondary px-3 py-1" type="submit">Show</button>
+          <AutoSelect name="period" defaultValue={periodParam} options={[
+            ...periods.map((p) => ({ value: `${p.start}_${p.end}`, label: periodLabel(p) })),
+            ...(!periods.some((p) => p.start === period.start) ? [{ value: periodParam, label: periodLabel(period) }] : []),
+          ]} />
         </form>
       </div>
       <div className="card mb-8 overflow-x-auto p-0">
