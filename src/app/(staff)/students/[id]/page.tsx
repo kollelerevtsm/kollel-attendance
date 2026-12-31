@@ -13,7 +13,7 @@ import { rulesFor, type DayType, type SpecialPeriod } from "@/lib/specialDays";
 import { AutoSelect } from "@/components/AutoSelect";
 import { StatusChip } from "@/components/StatusChip";
 import { StudentForm, type StudentRow } from "../StudentForm";
-import { updateStudent } from "../actions";
+import { deleteStudent, updateStudent } from "../actions";
 import { clearFix, saveFix } from "../../attendance/actions";
 
 export default async function StudentPage({ params, searchParams }: PageProps<"/students/[id]">) {
@@ -150,6 +150,19 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
 
       <h2 className="mb-3 text-lg font-semibold">Details</h2>
       <StudentForm student={s} action={updateStudent} canEdit={canEdit} />
+
+      {canEdit && (
+        <details className="mt-10 rounded-lg border border-red-200 bg-white p-4">
+          <summary className="cursor-pointer font-bold text-red-700">Delete this student</summary>
+          <p className="mt-2 text-sm text-gray-700">
+            This removes him and all his attendance for good. If he was ever paid, it isn&apos;t allowed; untick &quot;Active student&quot; above instead.
+          </p>
+          <form action={deleteStudent} className="mt-3">
+            <input type="hidden" name="id" value={id} />
+            <button className="btn-danger" type="submit">Yes, delete {displayName(s.first_name, s.last_name)}</button>
+          </form>
+        </details>
+      )}
     </>
   );
 }

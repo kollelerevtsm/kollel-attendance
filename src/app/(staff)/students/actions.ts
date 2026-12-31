@@ -100,3 +100,21 @@ export async function updateStudent(formData: FormData) {
   revalidatePath("/students");
   redirect(`${path}?message=${encodeURIComponent("Saved.")}`);
 }
+
+/** Delete a student and his attendance. Not allowed once he has been paid, so payroll history stays right. */
+export async function deleteStudent(formData: FormData) {
+  const me = await requireRole(...MANAGERS);
+  const supabase = await createClient();
+  const id = String(formData.get("id"));
+  const path = `/students/${id}`;
+  const { data: s } = await supabase.from("students").select("first_name,last_name,pin").eq("id", id).maybeSingle();
+  if (!s) back("/students", "That student is already gone.");
+  const { count } = await supabase.from("payments").select("student_id", { count: "exact", head: true }).eq("student_id", id);
+  if (count) back(path, "He was already paid, so he can't be deleted (it would change past payroll). Untick \"Active student\" instead, and he won't show up anymore.");
+  const { error } = await supabase.from("students").delete().eq("id", id);
+  if (error) back(path, friendly(error.message));
+  await supabase.from("audit_log").insert({ user_id: me.id, action: "student.delete", details: { id, name: `${s!.first_name} ${s!.last_name}`, pin: s!.pin } });
+  revalidatePath("/students");
+  revalidatePath("/attendance");
+  redirect(`/students?message=${encodeURIComponent(`Deleted ${s!.first_name} ${s!.last_name}.`)}`);
+}

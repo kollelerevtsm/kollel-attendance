@@ -29,7 +29,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
           {MANAGERS.includes(me.role) && <Link className="btn" href="/students/new">Add student</Link>}
         </div>
       </PageTitle>
-      <Notice message={typeof sp.message === "string" ? sp.message : undefined} />
+      <Notice message={typeof sp.message === "string" ? sp.message : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
       <StudentTable students={students} />
     </>
   );
