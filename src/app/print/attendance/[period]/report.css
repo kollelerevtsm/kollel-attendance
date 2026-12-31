@@ -23,3 +23,27 @@
   .no-print { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Tick sheet: everything sits at fixed spots (inches), so a photo can be read back. */
+.rep-sheet.tick-sheet { position: relative; width: 7.5in; height: 9.9in; min-height: 0; padding: 0; overflow: hidden; }
+.tick-marker { position: absolute; width: 0.32in; height: 0.32in; background: #000 !important; }
+.tick-tl { left: 0; top: 0; } .tick-tr { right: 0; top: 0; } .tick-bl { left: 0; bottom: 0; } .tick-br { right: 0; bottom: 0; }
+.tick-qr { position: absolute; left: 0.55in; top: 0.45in; width: 1.2in; height: 1.2in; }
+.tick-qr svg { width: 100%; height: 100%; display: block; }
+.tick-head { position: absolute; right: 0.45in; left: 2in; top: 0.42in; text-align: right; }
+.tick-summary { position: absolute; left: 0.45in; right: 0.45in; top: 1.78in; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.08in; text-align: center; }
+.tick-summary .rep-box { padding: 2px 6px; }
+/* Rows span the whole sheet so cell positions are inches from the sheet's left edge; the line under them is inset. */
+.tick-row { position: absolute; left: 0; right: 0; height: 0.3in; font-size: 10.5pt; }
+.tick-row::after { content: ""; position: absolute; left: 0.45in; right: 0.45in; bottom: 0; border-bottom: 1px solid #000; }
+.tick-row > div { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; padding: 0 4px; }
+.tick-row > div[style*="right"] { justify-content: flex-start; }
+.tick-headrow { font-weight: 700; }
+.tick-headrow::before { content: ""; position: absolute; left: 0.45in; right: 0.45in; top: 0; bottom: 0; background: #e6e6e6; border-top: 1.5px solid #000; }
+.tick-headrow::after, .tick-foot::after { border-bottom-width: 2px; }
+.tick-foot { font-weight: 700; }
+.tick-box { position: absolute; border: 2px solid #000; background: #fff; box-sizing: border-box; }
+.tick-note { position: absolute; left: 0.45in; right: 0.45in; font-size: 10pt; text-align: right; }
+@media print {
+  .rep-sheet.tick-sheet { width: 7.5in; height: 9.9in; margin: 0; }
+}

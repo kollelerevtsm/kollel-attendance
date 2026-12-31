@@ -11,6 +11,9 @@ import { paidNightsCheck } from "@/lib/payroll";
 import { PrintButton } from "@/components/PrintButton";
 import { nightsInfo } from "@/lib/hebrew";
 import { rulesFor, type DayType, type SpecialPeriod } from "@/lib/specialDays";
+import QRCode from "qrcode";
+import { createHash } from "node:crypto";
+import { SHEET, NO_BOX, boxRect, qrText } from "@/lib/sheetLayout";
 import "./report.css";
 
 export const metadata = { title: "Attendance report" };
@@ -69,41 +72,69 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
   const time = (iso: string | null) => (iso ? clock(iso, tz) : "—");
   const onClock = (r: Night) => (r.clock_in && r.clock_out ? Math.max(0, Math.round((new Date(r.clock_out).getTime() - new Date(r.clock_in).getTime()) / 60000)) : 0);
   const alreadyPaid = await paidNightsCheck(p.start, p.end);
+  // Split each student's nights into pages and give each page a sheet id for its QR code.
+  const pagesOf = (rows: Night[]) => {
+    const out: Night[][] = [];
+    for (let i = 0; i < rows.length; i += SHEET.maxRows) out.push(rows.slice(i, i + SHEET.maxRows));
+    return out.length ? out : [[]];
+  };
+  const layout = list.map((s) => ({ s, pages: pagesOf(byStudent.get(s.id) ?? []) }));
+  const sheetRows = layout.flatMap(({ s, pages }) => pages.map((rows, i) => {
+    const r = rows.map((n) => ({ night: n.night, box: !NO_BOX.has(n.status) }));
+    return { student_id: s.id, period, page: i + 1, rows: r, rows_key: createHash("sha1").update(JSON.stringify(r)).digest("hex").slice(0, 16) };
+  }));
+  const ids = new Map<string, string>();
+  for (let i = 0; i < sheetRows.length; i += 200) {
+    const { data } = await supabase.from("tick_sheets")
+      .upsert(sheetRows.slice(i, i + 200), { onConflict: "student_id,period,page,rows_key" })
+      .select("id,student_id,page");
+    for (const d of data ?? []) ids.set(`${d.student_id}:${d.page}`, d.id);
+  }
+  const qrSvg = async (id: string | undefined) =>
+    id ? await QRCode.toString(qrText(id), { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000", light: "#fff" } }) : "";
+  const qrs = new Map<string, string>();
+  await Promise.all([...ids.entries()].map(async ([k, id]) => qrs.set(k, await qrSvg(id))));
+
   const range = `${formatDate(p.start, { year: "numeric" })} – ${formatDate(p.end, { year: "numeric" })}`;
+
+  /** Columns from the right edge, in inches: night, in, out, hours, status, pay; the tick column is left of them. */
+  const COLS: [string, number][] = [["נאכט", 1.85], ["אריין", 0.8], ["ארויס", 0.8], ["שעות", 0.5], ["סטאטוס", 1.15], ["באצאלט", 0.75]];
+  const colX = (() => { let x = SHEET.right; return COLS.map(([, w]) => { x -= w; return { left: x, width: w }; }); })();
+  const inch = (n: number) => `${n}in`;
+  const cell = (i: number, extra?: React.CSSProperties): React.CSSProperties => ({ position: "absolute", left: inch(colX[i].left), width: inch(colX[i].width), top: 0, bottom: 0, ...extra });
+  const tickCell: React.CSSProperties = { position: "absolute", left: inch(SHEET.left), width: inch(SHEET.tickW), top: 0, bottom: 0 };
 
   return (
     <div className="rep-root min-h-screen py-4">
       <div className="no-print mx-auto mb-4 flex max-w-[7.5in] flex-wrap items-center gap-2 rounded-lg bg-white p-4 text-sm shadow">
         <Link className="btn-secondary" href={only ? `/students/${only}?period=${period}` : `/payroll/${period}`}>Back</Link>
         <PrintButton />
-        <span className="text-gray-600">{list.length} {list.length === 1 ? "student" : "students"}, one page each. Made to print in black and white.</span>
+        <Link className="btn-secondary" href="/sheets/scan">Scan filled-in sheets</Link>
+        <span className="text-gray-600">{list.length} {list.length === 1 ? "student" : "students"}. Print at 100% size (not “fit to page”). Black and white is fine.</span>
       </div>
 
-      {list.map((s) => {
-        const rows = byStudent.get(s.id) ?? [];
-        const count = (st: NightStatus[]) => rows.filter((r) => st.includes(r.status)).length;
-        const total = rows.reduce((sum, r) => sum + Number(r.amount), 0);
-        const minutes = rows.reduce((sum, r) => sum + onClock(r), 0);
+      {layout.flatMap(({ s, pages }) => {
+        const all = byStudent.get(s.id) ?? [];
+        const count = (st: NightStatus[]) => all.filter((r) => st.includes(r.status)).length;
+        const total = all.reduce((sum, r) => sum + Number(r.amount), 0);
+        const minutes = all.reduce((sum, r) => sum + onClock(r), 0);
         const took = (tests ?? []).filter((t) => t.student_id === s.id).map((t) => formatDate(t.test_date));
-        return (
-          <section key={s.id} className="rep-sheet" dir="rtl">
-            <div className="rep-inner">
-              <header className="mb-4 border-b-2 border-black pb-3 text-center">
-                <p className="text-[26pt] font-bold leading-tight">שעות תורה</p>
-                <p className="text-[11pt]">כולל ערב תורתך שעשועי</p>
-              </header>
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <div>
-                  <h1 className="text-[20pt] font-bold leading-tight">{displayName(s.first_name, s.last_name)}</h1>
-                  <p className="text-[11pt]">נומער (PIN): <span dir="ltr">{s.pin}</span></p>
-                </div>
-                <div className="text-left text-[11pt]">
-                  <p className="font-bold">צייט</p>
-                  <p>{range}</p>
-                </div>
-              </div>
+        return pages.map((rows, pi) => {
+          const last = pi === pages.length - 1;
+          const footY = SHEET.rowsY + rows.length * SHEET.rowH;
+          return (
+            <section key={`${s.id}-${pi}`} className="rep-sheet tick-sheet" dir="rtl">
+              {(["tl", "tr", "bl", "br"] as const).map((c) => <i key={c} className={`tick-marker tick-${c}`} />)}
+              <div className="tick-qr" dangerouslySetInnerHTML={{ __html: qrs.get(`${s.id}:${pi + 1}`) ?? "" }} />
 
-              <div className="mb-4 grid grid-cols-5 gap-2 text-center">
+              <div className="tick-head">
+                <p className="text-[22pt] font-bold leading-none">שעות תורה</p>
+                <p className="text-[10pt]">כולל ערב תורתך שעשועי</p>
+                <h1 className="mt-1 text-[17pt] font-bold leading-tight">{displayName(s.first_name, s.last_name)}</h1>
+                <p className="text-[10pt]">נומער (PIN): <span dir="ltr">{s.pin}</span> &nbsp;|&nbsp; {range}{pages.length > 1 ? ` | בלאט ${pi + 1} פון ${pages.length}` : ""}</p>
+                {took.length > 0 && <p className="text-[9.5pt]"><b>בחינה:</b> {took.join("; ")}</p>}
+              </div>
+              <div className="tick-summary">
                 {[
                   ["סך הכל", `$${total.toFixed(2)}`],
                   ["נעכט באצאלט", count(["paid", "test"])],
@@ -112,47 +143,46 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
                   ["נישט געווען", count(["absent"])],
                 ].map(([k, v]) => (
                   <div key={k as string} className="rep-box">
-                    <p className="text-[9.5pt]">{k}</p>
-                    <p className="text-[15pt] font-bold" dir="ltr">{v}</p>
+                    <p className="text-[8.5pt]">{k}</p>
+                    <p className="text-[13pt] font-bold" dir="ltr">{v}</p>
                   </div>
                 ))}
               </div>
-              {took.length > 0 && <p className="mb-3 text-[11pt]"><b>האט גענומען די בחינה:</b> {took.join("; ")}</p>}
 
-              <table>
-                <thead>
-                  <tr><th style={{ textAlign: "right" }}>נאכט</th><th>אריין</th><th>ארויס</th><th>שעות</th><th style={{ textAlign: "right" }}>סטאטוס</th><th>באצאלט</th><th style={{ textAlign: "right" }}>הערה</th></tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.night} className={r.status === "missing_in" || r.status === "missing_out" ? "rep-row-miss" : ""}>
-                      <td className="whitespace-nowrap" style={{ textAlign: "right" }}>{formatDate(r.night)}{special(r.night) ? <b> / {special(r.night)}</b> : null}</td>
-                      <td className="whitespace-nowrap text-center" dir="ltr">{time(r.clock_in)}</td>
-                      <td className="whitespace-nowrap text-center" dir="ltr">{time(r.clock_out)}</td>
-                      <td className="text-center" dir="ltr">{onClock(r) ? hm(onClock(r)) : "—"}</td>
-                      <td className="whitespace-nowrap" style={{ textAlign: "right" }}><span className="rep-mark">{MARK[r.status]}</span>{NAME[r.status]}</td>
-                      <td className="whitespace-nowrap text-center" dir="ltr">{Number(r.amount) > 0 ? `$${Number(r.amount).toFixed(2)}` : "—"}{alreadyPaid(s.id, r.night) && Number(r.amount) > 0 ? " ✓" : ""}</td>
-                      <td className="text-[9.5pt]" style={{ textAlign: "right" }} dir="auto">{r.manual_note ? `פאררעכט: ${r.manual_note}` : ""}</td>
-                    </tr>
-                  ))}
-                  {rows.length === 0 && <tr><td colSpan={7} style={{ textAlign: "center" }}>קיין נעכט אין די צייט.</td></tr>}
-                </tbody>
-                {rows.length > 0 && (
-                  <tfoot>
-                    <tr>
-                      <td style={{ textAlign: "right", fontWeight: 700 }} colSpan={3}>סך הכל</td>
-                      <td className="text-center font-bold" dir="ltr">{hm(minutes)}</td>
-                      <td />
-                      <td className="text-center font-bold" dir="ltr">${total.toFixed(2)}</td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                )}
-              </table>
-              <p className="mt-3 text-[9pt]">✓ באצאלט · ★ בחינה (בחינה־פרייז) · ½ צו קורץ, נישט גענוג צייט · ! פעלט אריינקומען אדער ארויסגיין · ✗ נישט געווען · א סכום מיט ✓ איז שוין באצאלט</p>
-            </div>
-          </section>
-        );
+              <div className="tick-row tick-headrow" style={{ top: inch(SHEET.headY) }}>
+                {COLS.map(([name], i) => <div key={name} style={cell(i)}>{name}</div>)}
+                <div style={tickCell} className="text-[8.5pt] leading-tight">געווען ✓</div>
+              </div>
+              {rows.map((r, i) => (
+                <div key={r.night} className={`tick-row ${r.status === "missing_in" || r.status === "missing_out" ? "font-bold" : ""}`} style={{ top: inch(SHEET.rowsY + i * SHEET.rowH) }}>
+                  <div style={cell(0, { textAlign: "right" })}>{formatDate(r.night)}{special(r.night) ? <b> / {special(r.night)}</b> : null}</div>
+                  <div style={cell(1)} dir="ltr">{time(r.clock_in)}</div>
+                  <div style={cell(2)} dir="ltr">{time(r.clock_out)}</div>
+                  <div style={cell(3)} dir="ltr">{onClock(r) ? hm(onClock(r)) : "—"}</div>
+                  <div style={cell(4, { textAlign: "right" })}><span className="rep-mark">{MARK[r.status]}</span>{NAME[r.status]}{r.manual_note ? " ✎" : ""}</div>
+                  <div style={cell(5)} dir="ltr">{Number(r.amount) > 0 ? `$${Number(r.amount).toFixed(2)}` : "—"}{alreadyPaid(s.id, r.night) && Number(r.amount) > 0 ? " ✓" : ""}</div>
+                  <div style={tickCell} />
+                </div>
+              ))}
+              {rows.map((r, i) => !NO_BOX.has(r.status) && (() => {
+                const b = boxRect(i);
+                return <i key={`b${r.night}`} className="tick-box" style={{ left: inch(b.x), top: inch(b.y), width: inch(b.size), height: inch(b.size) }} />;
+              })())}
+              {rows.length === 0 && <p className="tick-row" style={{ top: inch(SHEET.rowsY), textAlign: "center" }}>קיין נעכט אין די צייט.</p>}
+              {last && rows.length > 0 && (
+                <div className="tick-row tick-foot" style={{ top: inch(footY) }}>
+                  <div style={cell(0, { textAlign: "right" })}>סך הכל</div>
+                  <div style={cell(3)} dir="ltr">{hm(minutes)}</div>
+                  <div style={cell(5)} dir="ltr">${total.toFixed(2)}</div>
+                </div>
+              )}
+              <div className="tick-note" style={{ top: inch(footY + (last && rows.length ? SHEET.rowH : 0) + 0.12) }}>
+                <p><b>ביסט געווען א נאכט און נישט געסקענט?</b> מאך א ✓ אינעם קעסטל ביי יענע נאכט, און גיב צוריק דעם בלאט.</p>
+                <p className="mt-1 text-[8.5pt]">✓ באצאלט · ★ בחינה · ½ צו קורץ · ! פעלט אריינקומען אדער ארויסגיין · ✗ נישט געווען · ✎ פאררעכט · א סכום מיט ✓ איז שוין באצאלט</p>
+              </div>
+            </section>
+          );
+        });
       })}
       {list.length === 0 && <p className="mx-auto max-w-[7.5in] rounded-lg bg-white p-6 text-center" dir="rtl">קיין אנוועזנהייט אין די צייט.</p>}
     </div>
