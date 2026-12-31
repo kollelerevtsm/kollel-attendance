@@ -23,7 +23,7 @@ export default async function Dashboard() {
     supabase.from("calendar_days").select("*").eq("day", today).maybeSingle(),
     supabase.from("students").select("id", { count: "exact", head: true }).eq("active", true),
     supabase.from("students").select("id", { count: "exact", head: true }).eq("active", true).eq("fingerprint_enrolled", false),
-    supabase.from("calendar_days").select("day").eq("is_test_date", true).gte("day", today).order("day").limit(1).maybeSingle(),
+    supabase.from("calendar_days").select("day,learning_topic,sync_topic").eq("is_test_date", true).gte("day", today).order("day").limit(1).maybeSingle(),
     supabase.from("attendance_nights").select("student_id", { count: "exact", head: true }).gte("night", week).lte("night", today).in("status", ["missing_in", "missing_out"]),
     approvedWeeks(supabase),
     sessionNights(addDays(week, -28), addDays(week, -1), supabase),
@@ -136,6 +136,7 @@ export default async function Dashboard() {
           <div>
             <p className="text-sm text-gray-600">Next test</p>
             <p className="text-lg font-bold" dir="rtl">{nextTest ? formatDate(nextTest.day) : "Not set"}</p>
+            {(nextTest?.learning_topic || nextTest?.sync_topic) && <p className="text-sm text-gray-700" dir="rtl">{nextTest.learning_topic || nextTest.sync_topic}</p>}
           </div>
         </section>
       </div>

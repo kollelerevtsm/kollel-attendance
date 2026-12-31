@@ -36,6 +36,9 @@ export default async function StudentHome() {
   const testDates = (tests ?? []).map((t) => t.day as string);
   const testRate = testRateApplies(today, testDates, new Set((took ?? []).map((t) => t.test_date as string)));
   const nextTest = testDates.find((d) => d >= today);
+  const { data: nextTestDay } = nextTest
+    ? await supabase.from("calendar_days").select("learning_topic,sync_topic").eq("day", nextTest).maybeSingle()
+    : { data: null };
 
   const upcoming: string[] = [];
   for (let d = today; d <= until; d = addDays(d, 1)) {
@@ -65,7 +68,8 @@ export default async function StudentHome() {
         </div>
         <div>
           <p className="text-sm text-gray-500">Next test</p>
-          <p className="font-medium">{nextTest ? formatDate(nextTest) : "Not set yet"}</p>
+          <p className="font-medium" dir="rtl">{nextTest ? formatDate(nextTest) : "Not set yet"}</p>
+          {(nextTestDay?.learning_topic || nextTestDay?.sync_topic) && <p className="text-sm text-gray-600" dir="rtl">{nextTestDay.learning_topic || nextTestDay.sync_topic}</p>}
         </div>
         <div>
           <p className="text-sm text-gray-500">Your PIN</p>
