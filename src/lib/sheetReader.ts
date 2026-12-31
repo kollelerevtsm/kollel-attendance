@@ -122,28 +122,104 @@ export function apply(H: Homography, x: number, y: number): Pt {
   return [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d];
 }
 
+const darkAt = (bin: Uint8Array, w: number, h: number, H: Homography, x: number, y: number): number => {
+  const [u, v] = apply(H, x, y);
+  const ix = Math.round(u), iy = Math.round(v);
+  return ix < 0 || iy < 0 || ix >= w || iy >= h ? 0 : bin[iy * w + ix];
+};
+
+/** Box outlines found in the photo, as centres in sheet inches. */
+function detectBoxes(bin: Uint8Array, w: number, h: number, H: Homography, Hinv: Homography): [number, number][] {
+  // How big a box looks in this photo, in pixels.
+  const b0 = boxRect(0);
+  const [ax, ay] = apply(H, b0.x, b0.y), [bx, by] = apply(H, b0.x + b0.size, b0.y + b0.size);
+  const side = Math.hypot(bx - ax, by - ay) / Math.SQRT2;
+  const seen = new Uint8Array(w * h);
+  const stack = new Int32Array(w * h);
+  const out: [number, number][] = [];
+  // Only look around the tick column.
+  const corners = [[SHEET.left - 0.3, SHEET.rowsY - 0.3], [SHEET.left + SHEET.tickW + 0.3, SHEET.rowsY - 0.3],
+    [SHEET.left - 0.3, SHEET.height - 0.3], [SHEET.left + SHEET.tickW + 0.3, SHEET.height - 0.3]].map(([x, y]) => apply(H, x, y));
+  const X0 = Math.max(0, Math.floor(Math.min(...corners.map((c) => c[0])))), X1 = Math.min(w - 1, Math.ceil(Math.max(...corners.map((c) => c[0]))));
+  const Y0 = Math.max(0, Math.floor(Math.min(...corners.map((c) => c[1])))), Y1 = Math.min(h - 1, Math.ceil(Math.max(...corners.map((c) => c[1]))));
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    const start = y * w + x;
+    if (!bin[start] || seen[start]) continue;
+    let sp = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    stack[sp++] = start; seen[start] = 1;
+    while (sp) {
+      const i = stack[--sp];
+      const px = i % w, py = (i - px) / w;
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      if (px > X0 && bin[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack[sp++] = i - 1; }
+      if (px < X1 && bin[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+      if (py > Y0 && bin[i - w] && !seen[i - w]) { seen[i - w] = 1; stack[sp++] = i - w; }
+      if (py < Y1 && bin[i + w] && !seen[i + w]) { seen[i + w] = 1; stack[sp++] = i + w; }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    // A box outline: about the right size and square. (A tick going past the edge makes it bigger; those are skipped.)
+    if (bw < side * 0.75 || bh < side * 0.75 || bw > side * 1.45 || bh > side * 1.45) continue;
+    out.push(apply(Hinv, (x0 + x1) / 2, (y0 + y1) / 2));
+  }
+  return out;
+}
+
+/** Least-squares line v = a + b*t; falls back to the average with too few points. */
+function fitLine(t: number[], v: number[]): (x: number) => number {
+  if (!v.length) return () => 0;
+  const mean = v.reduce((s, x) => s + x, 0) / v.length;
+  if (v.length < 3) return () => mean;
+  const mt = t.reduce((s, x) => s + x, 0) / t.length;
+  let num = 0, den = 0;
+  for (let i = 0; i < t.length; i++) { num += (t[i] - mt) * (v[i] - mean); den += (t[i] - mt) ** 2; }
+  const slope = den > 1e-9 ? num / den : 0;
+  return (x) => mean + slope * (x - mt);
+}
+
+/**
+ * Where the printed boxes really are. Paper that isn't lying flat, or a printer that shifts a little,
+ * moves boxes away from where they should be. Find the box outlines in the photo, work out the shift
+ * (it can grow down the page), and snap each row to its box.
+ */
+export function locateBoxes(bin: Uint8Array, w: number, h: number, H: Homography, rows: number[]): { x: number; y: number; size: number }[] {
+  const Hinv = homography(markerCentres().map(([x, y]) => apply(H, x, y)), markerCentres());
+  const found = Hinv ? detectBoxes(bin, w, h, H, Hinv) : [];
+  const size = SHEET.box;
+  const want = rows.map((r) => { const b = boxRect(r); return [b.x + size / 2, b.y + size / 2] as [number, number]; });
+  const nearest = (p: [number, number], maxD: number) => {
+    let best: [number, number] | null = null, d = maxD;
+    for (const f of found) { const dd = Math.hypot(f[0] - p[0], f[1] - p[1]); if (dd < d) { d = dd; best = f; } }
+    return best;
+  };
+  // First pass: rows whose box is found close by give the shift.
+  const ts: number[] = [], dxs: number[] = [], dys: number[] = [];
+  for (const p of want) { const f = nearest(p, SHEET.rowH * 0.45); if (f) { ts.push(p[1]); dxs.push(f[0] - p[0]); dys.push(f[1] - p[1]); } }
+  const fx = fitLine(ts, dxs), fy = fitLine(ts, dys);
+  return want.map(([cx, cy]) => {
+    const c: [number, number] = [cx + fx(cy), cy + fy(cy)];
+    const f = nearest(c, SHEET.rowH * 0.25) ?? c;
+    return { x: f[0] - size / 2, y: f[1] - size / 2, size };
+  });
+}
+
 /** How much of a box's inside is dark (0–1). The edge of the box itself is left out. */
-export function boxDarkness(bin: Uint8Array, w: number, h: number, H: Homography, row: number): number {
-  const b = boxRect(row);
-  const inset = b.size * 0.2;
+export function boxDarkness(bin: Uint8Array, w: number, h: number, H: Homography, b: { x: number; y: number; size: number }): number {
+  const inset = b.size * 0.24;
   const n = 14;
   let dark = 0, total = 0;
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const x = b.x + inset + ((b.size - 2 * inset) * (i + 0.5)) / n;
       const y = b.y + inset + ((b.size - 2 * inset) * (j + 0.5)) / n;
-      const [u, v] = apply(H, x, y);
-      const ix = Math.round(u), iy = Math.round(v);
-      if (ix < 0 || iy < 0 || ix >= w || iy >= h) continue;
       total++;
-      dark += bin[iy * w + ix];
+      dark += darkAt(bin, w, h, H, x, y);
     }
   }
   return total ? dark / total : 0;
 }
 
 /** A box counts as ticked when this much of its inside is dark. */
-export const TICK_LEVEL = 0.12;
+export const TICK_LEVEL = 0.08;
 
 /** Cut out the QR code's area, straightened, and read it. */
 function readQrAt(g: Gray, H: Homography): string | null {
@@ -196,6 +272,7 @@ export function readTicks(g: Gray, rows: number[]): ReadResult {
   const l = lineUp(g);
   if (!l.ok) return l;
   const { H, bin } = l;
-  const darkness = rows.map((r) => boxDarkness(bin, g.w, g.h, H, r));
+  const boxes = locateBoxes(bin, g.w, g.h, H, rows);
+  const darkness = boxes.map((b) => boxDarkness(bin, g.w, g.h, H, b));
   return { ok: true, ticked: rows.filter((_, i) => darkness[i] >= TICK_LEVEL), darkness };
 }
