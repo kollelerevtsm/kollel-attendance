@@ -26,6 +26,12 @@ export async function GET(req: NextRequest) {
     const page = Number(req.nextUrl.searchParams.get("page") ?? 1);
     try { return NextResponse.json(await fetchRecordsPage(begin, end, page)); } catch (e) { return NextResponse.json({ error: (e as Error).message }); }
   }
+  const pinQ = req.nextUrl.searchParams.get("pin");
+  if (pinQ) {
+    const { data } = await admin.from("scans").select("scanned_at,source,student_id").eq("user_pin", normalizePin(pinQ))
+      .gte("scanned_at", begin.toISOString()).lte("scanned_at", end.toISOString()).order("scanned_at");
+    return NextResponse.json((data ?? []).map((s) => { const l = localParts(new Date(s.scanned_at), timezone); return `${l.date} ${Math.floor(l.minutes / 60)}:${String(l.minutes % 60).padStart(2, "0")} ${s.source}`; }));
+  }
   let records;
   try { records = await fetchRecords(begin, end); } catch (e) { return NextResponse.json({ error: `CrossChex: ${(e as Error).message}` }); }
   const have = await fetchAll((a, b) => admin.from("scans").select("external_id")
