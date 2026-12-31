@@ -110,7 +110,7 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
         <Link className="btn-secondary" href={only ? `/students/${only}?period=${period}` : `/payroll/${period}`}>Back</Link>
         <PrintButton />
         <Link className="btn-secondary" href="/sheets/scan">Scan filled-in sheets</Link>
-        <span className="text-gray-600">{list.length} {list.length === 1 ? "student" : "students"}. Print at 100% size (not “fit to page”). Black and white is fine.</span>
+        <span className="text-gray-600">{list.length} {list.length === 1 ? "student" : "students"}. Black and white is fine. Make sure the whole page prints, with all 4 corner squares.</span>
       </div>
 
       {layout.flatMap(({ s, pages }) => {

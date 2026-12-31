@@ -1,5 +1,6 @@
 /* Attendance report, made to print clearly in black and white. */
-@page { size: letter; margin: 0.5in; }
+/* No page margin: browsers then leave out their own header and footer (date, website address). */
+@page { size: letter; margin: 0; }
 .rep-root { background: #e5e7eb; color: #000; }
 .rep-sheet {
   width: 7.5in; min-height: 10in; margin: 0.25in auto; padding: 0.1in 0;
@@ -45,5 +46,6 @@
 .tick-box { position: absolute; border: 2px solid #000; background: #fff; box-sizing: border-box; }
 .tick-note { position: absolute; left: 0.45in; right: 0.45in; font-size: 10pt; text-align: right; }
 @media print {
-  .rep-sheet.tick-sheet { width: 7.5in; height: 9.9in; margin: 0; }
+  /* The white border is the half-inch page margin; everything inside stays at its fixed spot. */
+  .rep-sheet.tick-sheet { box-sizing: content-box; width: 7.5in; height: 9.9in; margin: 0; border: 0.5in solid #fff; border-bottom-width: 0.4in; }
 }
