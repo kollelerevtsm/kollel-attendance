@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getSettings } from "@/lib/data";
-import { recalculate } from "@/lib/attendance";
+import { getSettings, todayIn } from "@/lib/data";
+import { recalculate, sessionNights } from "@/lib/attendance";
 import { isPaidNight } from "@/lib/locks";
 import { addDays, normalizePin, zonedTimeToDate } from "@/lib/rules";
 import { weekStartOf } from "@/lib/engine";
@@ -19,6 +19,13 @@ export async function approveWeek(formData: FormData) {
   const me = await requireRole(...MANAGERS);
   const week = String(formData.get("week"));
   if (!isDate(week)) throw new Error("Bad week");
+  // A week can only be approved once its last session night is over; otherwise that night's scans would be locked out.
+  const { timezone } = await getSettings();
+  const nights = await sessionNights(week, addDays(week, 6));
+  const lastNight = nights.at(-1) ?? addDays(week, 6);
+  if (todayIn(timezone) <= lastNight) {
+    redirect(`/attendance?week=${week}&error=${encodeURIComponent("This week isn't over yet. Approve it after its last night, so every scan is counted.")}`);
+  }
   await recalculate(week, addDays(week, 6));
   const supabase = await createClient();
   const { error } = await supabase.from("week_approvals").upsert({ week_start: week, approved_by: me.id, approved_at: new Date().toISOString() });
