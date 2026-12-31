@@ -53,3 +53,6 @@ export const parseQr = (text: string): string | null => {
 
 /** Statuses that are already paid, so their row gets no box. */
 export const NO_BOX = new Set(["paid", "test"]);
+
+/** The note put on a night that was paid because it was ticked on a sheet. */
+export const SHEET_NOTE = "✓ אויפן בויגן";

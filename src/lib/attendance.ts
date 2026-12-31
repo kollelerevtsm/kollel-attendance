@@ -58,7 +58,12 @@ export async function previewApproved(start: string, end: string, client?: Supab
   return (await computeAttendance(start, end, client, "preview-approved")).rows;
 }
 
-async function computeAttendance(start: string, end: string, client: SupabaseClient | undefined, mode: "save" | "preview-approved") {
+/** What every night in the range would come to now, approved or not, without saving. */
+export async function previewNights(start: string, end: string, client?: SupabaseClient) {
+  return (await computeAttendance(start, end, client, "preview-all")).rows;
+}
+
+async function computeAttendance(start: string, end: string, client: SupabaseClient | undefined, mode: "save" | "preview-approved" | "preview-all") {
   const supabase = client ?? (await createClient());
   const settings = await getSettings(supabase);
   const today = todayIn(settings.timezone);
@@ -67,7 +72,8 @@ async function computeAttendance(start: string, end: string, client: SupabaseCli
 
   const approved = await approvedWeeks(supabase);
   const allNights = await sessionNights(start, last, supabase);
-  const nights = allNights.filter((n) => (mode === "save" ? !approved.has(weekStartOf(n)) : approved.has(weekStartOf(n))));
+  const nights = mode === "preview-all" ? allNights
+    : allNights.filter((n) => (mode === "save" ? !approved.has(weekStartOf(n)) : approved.has(weekStartOf(n))));
 
   // Each list can be over Supabase's 1000-row limit (a month of scans), so fetch every page.
   const [students, scans, tests, takers, existing, types, periods, rateHistory] = await Promise.all([

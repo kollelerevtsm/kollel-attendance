@@ -11,9 +11,8 @@ import { weekStartOf } from "@/lib/engine";
 import { displayName } from "@/lib/names";
 import { rulesFor, type DayType, type SpecialPeriod } from "@/lib/specialDays";
 import { parsePeriod } from "@/lib/payroll";
+import { SHEET_NOTE } from "@/lib/sheetLayout";
 
-/** The note put on a night that was paid because it was ticked on a sheet. */
-const SHEET_NOTE = "✓ אויפן בויגן";
 
 export interface SheetInfo {
   ok: true;
@@ -47,7 +46,8 @@ export async function lookupSheet(id: string): Promise<SheetInfo | { ok: false; 
   };
 }
 
-export interface NightResult { night: string; label: string; result: "paid" | "already" | "locked" }
+/** paid: paid in its own week. topup: its payroll was already paid, so it's added to the next payroll. already: was paid anyway. */
+export interface NightResult { night: string; label: string; result: "paid" | "topup" | "already" }
 
 /** Pay the ticked nights as full nights, straight away. */
 export async function applySheet(id: string, nights: string[]): Promise<{ ok: true; results: NightResult[] } | { ok: false; error: string }> {
@@ -73,7 +73,7 @@ export async function applySheet(id: string, nights: string[]): Promise<{ ok: tr
     const label = formatDate(night);
     const cur = now.get(night);
     if (cur && (cur.status === "paid" || cur.status === "test")) { results.push({ night, label, result: "already" }); continue; }
-    if (await isPaidNight(night)) { results.push({ night, label, result: "locked" }); continue; }
+    const lockedPaid = await isPaidNight(night);
     const { rules } = rulesFor(night, settings, (types ?? []) as DayType[], (specials ?? []) as SpecialPeriod[]);
     const start = zonedTimeToDate(night, rules.session_start, tz);
     let end = zonedTimeToDate(night, rules.session_end, tz);
@@ -86,6 +86,8 @@ export async function applySheet(id: string, nights: string[]): Promise<{ ok: tr
       ? await supabase.from("attendance_nights").update(fix).eq("student_id", sheet.student_id).eq("night", night)
       : await supabase.from("attendance_nights").insert({ student_id: sheet.student_id, night, status: "absent", ...fix });
     if (error) return { ok: false, error: error.message };
+    // A night in a payroll that's already paid isn't changed there; its pay goes on the next payroll as a top-up.
+    if (lockedPaid) { results.push({ night, label, result: "topup" }); continue; }
     weeks.add(weekStartOf(night));
     results.push({ night, label, result: "paid" });
   }
@@ -99,9 +101,11 @@ export async function applySheet(id: string, nights: string[]): Promise<{ ok: tr
   }
   const paid = results.filter((r) => r.result === "paid").map((r) => r.night);
   if (paid.length) await recalculate(paid[0], paid[paid.length - 1]);
-  const ticked = [...new Set([...(sheet.ticked ?? []), ...paid])].sort();
+  const topped = results.filter((r) => r.result === "topup").map((r) => r.night);
+  const ticked = [...new Set([...(sheet.ticked ?? []), ...paid, ...topped])].sort();
   await supabase.from("tick_sheets").update({ scanned_at: new Date().toISOString(), scanned_by: me.id, ticked }).eq("id", id);
-  await supabase.from("audit_log").insert({ user_id: me.id, action: "sheet.scan", details: { sheet: id, student: sheet.student_id, paid, skipped: results.filter((r) => r.result !== "paid").map((r) => r.night) } });
+  await supabase.from("audit_log").insert({ user_id: me.id, action: "sheet.scan", details: { sheet: id, student: sheet.student_id, paid, topup: topped, skipped: results.filter((r) => r.result === "already").map((r) => r.night) } });
+  if (topped.length) revalidatePath("/payroll");
   revalidatePath("/attendance");
   return { ok: true, results };
 }
@@ -113,14 +117,18 @@ export async function undoSheet(id: string, nights: string[]): Promise<{ ok: boo
   const { data: sheet } = await supabase.from("tick_sheets").select("*").eq("id", id).maybeSingle();
   if (!sheet) return { ok: false, error: "This sheet isn't in the system." };
   const list = [...new Set(nights)].filter((n) => (sheet.ticked ?? []).includes(n)).sort();
-  for (const night of list) {
-    if (await isPaidNight(night)) return { ok: false, error: "That night is already paid in Payroll." };
-  }
   if (!list.length) return { ok: true };
+  // A top-up that was already paid out can't be taken back here.
+  const { data: paidOut } = await supabase.from("test_topups").select("night").eq("student_id", sheet.student_id).in("night", list);
+  if (paidOut?.length) return { ok: false, error: "Some of these nights were already paid out as a top-up in Payroll." };
+  const inPaid = new Set<string>();
+  for (const night of list) if (await isPaidNight(night)) inPaid.add(night);
   await supabase.from("attendance_nights")
     .update({ manual_clock_in: null, manual_clock_out: null, manual_note: null, edited_by: null, edited_at: null })
     .eq("student_id", sheet.student_id).eq("manual_note", SHEET_NOTE).in("night", list);
-  await recalculate(list[0], list[list.length - 1]);
+  const open = list.filter((n) => !inPaid.has(n));
+  if (open.length) await recalculate(open[0], open[open.length - 1]);
+  revalidatePath("/payroll");
   await supabase.from("tick_sheets").update({ ticked: (sheet.ticked ?? []).filter((n: string) => !list.includes(n)) }).eq("id", id);
   await supabase.from("audit_log").insert({ user_id: me.id, action: "sheet.undo", details: { sheet: id, nights: list } });
   revalidatePath("/attendance");

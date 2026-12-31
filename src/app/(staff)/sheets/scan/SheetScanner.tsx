@@ -59,7 +59,7 @@ export function SheetScanner() {
   }
 
   async function undo(item: Extract<Item, { state: "done" }>) {
-    const nights = item.results.filter((r) => r.result === "paid").map((r) => r.night);
+    const nights = item.results.filter((r) => r.result !== "already").map((r) => r.night);
     const r = await undoSheet(item.sheet, nights);
     if (!r.ok) { alert(r.error); return; }
     set(item.key, { ...item, undone: true });
@@ -87,8 +87,8 @@ export function SheetScanner() {
               </div>
             )}
             {it.state === "done" && (() => {
-              const paid = it.results.filter((r) => r.result === "paid");
-              const skipped = it.results.filter((r) => r.result !== "paid");
+              const paid = it.results.filter((r) => r.result !== "already");
+              const skipped = it.results.filter((r) => r.result === "already");
               return (
                 <div className="space-y-2 text-sm">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -100,14 +100,14 @@ export function SheetScanner() {
                   ) : paid.length ? (
                     <>
                       <p className="font-semibold text-green-800">Read OK. Paid {paid.length} {paid.length === 1 ? "night" : "nights"}:</p>
-                      <ul className="list-inside list-disc" dir="rtl">{paid.map((r) => <li key={r.night}>{r.label}</li>)}</ul>
+                      <ul className="list-inside list-disc" dir="rtl">{paid.map((r) => <li key={r.night}>{r.label}{r.result === "topup" ? <span className="text-gray-600" dir="ltr"> (that payroll was already paid, so it goes on the next payroll)</span> : null}</li>)}</ul>
                     </>
                   ) : (
                     <p className="font-semibold text-green-800">Read OK. No boxes ticked{skipped.length ? " that still needed paying" : ""}.</p>
                   )}
                   {skipped.length > 0 && !it.undone && (
                     <p className="text-gray-600" dir="rtl">
-                      {skipped.map((r) => `${r.label}: ${r.result === "already" ? "already paid" : "payroll already done"}`).join(" · ")}
+                      {skipped.map((r) => `${r.label}: already paid`).join(" · ")}
                     </p>
                   )}
                   {paid.length > 0 && !it.undone && (
