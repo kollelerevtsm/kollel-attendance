@@ -87,6 +87,21 @@ export async function getToken(): Promise<string> {
 }
 
 /** All records between two times (handles paging). */
+/** One raw page, for checking what CrossChex sends back (admin check page). */
+export async function fetchRecordsPage(begin: Date, end: Date, page = 1) {
+  const token = await getToken();
+  const json = await call({
+    header: header("attendance.record", "getrecord"),
+    authorize: { type: "token", token },
+    payload: { begin_time: begin.toISOString().replace(/\.\d{3}Z$/, "+00:00"), end_time: end.toISOString().replace(/\.\d{3}Z$/, "+00:00"), order: "asc", page, per_page: 100 },
+  });
+  const p = isObj(json.payload) ? json.payload : {};
+  const list = Array.isArray(p.list) ? p.list : [];
+  const { list: _omit, ...meta } = p as Record<string, unknown>;
+  void _omit;
+  return { meta, count: list.length, first: list[0] ?? null, last: list[list.length - 1] ?? null };
+}
+
 export async function fetchRecords(begin: Date, end: Date): Promise<ScanRecord[]> {
   const token = await getToken();
   const out: ScanRecord[] = [];

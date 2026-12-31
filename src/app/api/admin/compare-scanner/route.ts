@@ -21,6 +21,11 @@ export async function GET(req: NextRequest) {
   const { timezone } = await getSettings(admin);
   const begin = new Date(`${from}T12:00:00Z`);
   const end = new Date(new Date(`${to}T12:00:00Z`).getTime() + 86_400_000);
+  if (req.nextUrl.searchParams.get("raw") === "1") {
+    const { fetchRecordsPage } = await import("@/lib/crosschex");
+    const page = Number(req.nextUrl.searchParams.get("page") ?? 1);
+    try { return NextResponse.json(await fetchRecordsPage(begin, end, page)); } catch (e) { return NextResponse.json({ error: (e as Error).message }); }
+  }
   let records;
   try { records = await fetchRecords(begin, end); } catch (e) { return NextResponse.json({ error: `CrossChex: ${(e as Error).message}` }); }
   const have = await fetchAll((a, b) => admin.from("scans").select("external_id")
