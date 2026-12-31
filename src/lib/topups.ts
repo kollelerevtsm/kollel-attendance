@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "./rules";
 import { fetchAll } from "./fetchAll";
-import { previewApproved, previewNights } from "./attendance";
+import { approvedWeeks, previewApproved, previewNights } from "./attendance";
+import { weekStartOf } from "./engine";
 import { SHEET_NOTE } from "./sheetLayout";
 
 export interface TopupItem { student_id: string; night: string; amount: number }
@@ -69,7 +70,16 @@ async function testTopups(upTo: string, supabase: SupabaseClient): Promise<Topup
   if (from > upTo) return [];
   const done = await fetchAll((a, b) => supabase.from("test_topups").select("student_id,night").gte("night", from).order("night").order("student_id").range(a, b));
   if (done.error) return [];
-  const expected = await previewApproved(from, upTo, supabase);
+  // Locked nights: in an approved week, or in a payroll that's already paid (those aren't recalculated).
+  const [approved, { data: paid }] = await Promise.all([
+    approvedWeeks(supabase),
+    supabase.from("pay_periods").select("period_start,period_end").eq("status", "paid").lte("period_start", upTo).gte("period_end", from),
+  ]);
+  const locked = (n: string) => approved.has(weekStartOf(n)) || (paid ?? []).some((p) => p.period_start <= n && n <= p.period_end);
+  const hasPaidUnapproved = (paid ?? []).length > 0;
+  const expected = hasPaidUnapproved
+    ? (await previewNights(from, upTo, supabase)).filter((r) => locked(r.night))
+    : await previewApproved(from, upTo, supabase);
   if (!expected.length) return [];
   const stored = await fetchAll((a, b) => supabase.from("attendance_nights").select("student_id,night,amount,test_rate_applied")
     .gte("night", from).lte("night", upTo).order("night").order("student_id").range(a, b));

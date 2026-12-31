@@ -31,7 +31,7 @@ export async function approvedWeeks(client?: SupabaseClient): Promise<Set<string
 
 /**
  * Recalculate attendance rows for [start, end] from scans, test sheets and manual fixes.
- * Nights in approved weeks are never changed. Future nights are skipped.
+ * Nights in approved weeks or in paid payrolls are never changed. Future nights are skipped.
  */
 export async function recalculate(start: string, end: string, client?: SupabaseClient): Promise<{ nights: number; rows: number }> {
   const r = await computeAttendance(start, end, client, "save");
@@ -72,8 +72,13 @@ async function computeAttendance(start: string, end: string, client: SupabaseCli
 
   const approved = await approvedWeeks(supabase);
   const allNights = await sessionNights(start, last, supabase);
+  // Paid payrolls stay exactly as they were paid (a later change there becomes a top-up instead).
+  const { data: paidPeriods } = mode === "save"
+    ? await supabase.from("pay_periods").select("period_start,period_end").eq("status", "paid").lte("period_start", last).gte("period_end", start)
+    : { data: [] as { period_start: string; period_end: string }[] };
+  const inPaid = (n: string) => (paidPeriods ?? []).some((p) => p.period_start <= n && n <= p.period_end);
   const nights = mode === "preview-all" ? allNights
-    : allNights.filter((n) => (mode === "save" ? !approved.has(weekStartOf(n)) : approved.has(weekStartOf(n))));
+    : allNights.filter((n) => (mode === "save" ? !approved.has(weekStartOf(n)) && !inPaid(n) : approved.has(weekStartOf(n))));
 
   // Each list can be over Supabase's 1000-row limit (a month of scans), so fetch every page.
   const [students, scans, tests, takers, existing, types, periods, rateHistory] = await Promise.all([
@@ -127,7 +132,7 @@ async function computeAttendance(start: string, end: string, client: SupabaseCli
   // Remove rows for nights that are no longer session nights (only in unapproved weeks).
   const keep = new Set(allNights);
   const stale = [...new Set((existing.data ?? []).map((e) => e.night as string))].filter(
-    (n) => !keep.has(n) && !approved.has(weekStartOf(n)),
+    (n) => !keep.has(n) && !approved.has(weekStartOf(n)) && !inPaid(n),
   );
   if (stale.length) await supabase.from("attendance_nights").delete().in("night", stale);
 
