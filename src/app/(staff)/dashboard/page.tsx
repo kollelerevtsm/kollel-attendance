@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { topicOf } from "@/lib/calendarDay";
 import { AlertTriangle, CalendarDays, CheckCircle2, ClipboardCheck, Fingerprint, GraduationCap, Wallet } from "lucide-react";
 import { requireRole, STAFF } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -136,7 +137,7 @@ export default async function Dashboard() {
           <div>
             <p className="text-sm text-gray-600">Next test</p>
             <p className="text-lg font-bold" dir="rtl">{nextTest ? formatDate(nextTest.day) : "Not set"}</p>
-            {(nextTest?.learning_topic || nextTest?.sync_topic) && <p className="text-sm text-gray-700" dir="rtl">{nextTest.learning_topic || nextTest.sync_topic}</p>}
+            {topicOf(nextTest ?? undefined) && <p className="text-sm text-gray-700" dir="rtl">{topicOf(nextTest ?? undefined)}</p>}
           </div>
         </section>
       </div>

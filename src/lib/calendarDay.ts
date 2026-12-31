@@ -20,6 +20,13 @@ export function sessionOverride(row: CalendarRow | undefined): boolean | null {
   return row.sync_type && OFF_TYPES.includes(row.sync_type) ? false : null;
 }
 
-export function topicOf(row: CalendarRow | undefined): string | null {
-  return row?.learning_topic || row?.sync_topic || null;
+/** The learning without the monthly review ("חזרת החודש") part, which isn't shown. */
+export function stripChazara(topic: string | null | undefined): string | null {
+  if (!topic) return null;
+  const t = topic.replace(/\s*·?\s*חזרת החודש:?[^·]*/g, "").replace(/^\s*·\s*|\s*·\s*$/g, "").trim();
+  return t || null;
+}
+
+export function topicOf(row: (Pick<CalendarRow, "learning_topic"> & Partial<CalendarRow>) | undefined): string | null {
+  return stripChazara(row?.learning_topic) || stripChazara(row?.sync_topic) || null;
 }

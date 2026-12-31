@@ -1,4 +1,5 @@
 import { loadRateHistory, ratesOn } from "@/lib/rates";
+import { topicOf } from "@/lib/calendarDay";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -69,7 +70,7 @@ export default async function StudentHome() {
         <div>
           <p className="text-sm text-gray-500">Next test</p>
           <p className="font-medium" dir="rtl">{nextTest ? formatDate(nextTest) : "Not set yet"}</p>
-          {(nextTestDay?.learning_topic || nextTestDay?.sync_topic) && <p className="text-sm text-gray-600" dir="rtl">{nextTestDay.learning_topic || nextTestDay.sync_topic}</p>}
+          {topicOf(nextTestDay ?? undefined) && <p className="text-sm text-gray-600" dir="rtl">{topicOf(nextTestDay ?? undefined)}</p>}
         </div>
         <div>
           <p className="text-sm text-gray-500">Your PIN</p>

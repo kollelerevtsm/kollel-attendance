@@ -1,4 +1,5 @@
 import { loadRateHistory, ratesOn } from "@/lib/rates";
+import { topicOf } from "@/lib/calendarDay";
 import Link from "next/link";
 import { AutoSelect } from "@/components/AutoSelect";
 import { displayName } from "@/lib/names";
@@ -63,7 +64,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
         message={typeof sp.message === "string" ? sp.message : undefined}
       />
       <h2 className="mb-1 text-lg font-semibold" dir="rtl">בחינה: {formatDate(selected, { year: "numeric" })}</h2>
-      {(selectedDay?.learning_topic || selectedDay?.sync_topic) && <p className="mb-2 text-base text-gray-800" dir="rtl">{selectedDay.learning_topic || selectedDay.sync_topic}</p>}
+      {topicOf(selectedDay ?? undefined) && <p className="mb-2 text-base text-gray-800" dir="rtl">{topicOf(selectedDay ?? undefined)}</p>}
       <p className="mb-4 text-sm text-gray-600">
         This test decides the rate for the nights since the previous test{prevTest ? `, from ${formatDate(addDay(prevTest, 1))}` : ""} up to the test.
         Students ticked here get ${nowRates.test_rate} a night for those nights, and are paid for the test night without clocking in.
