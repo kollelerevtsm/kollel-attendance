@@ -1,5 +1,6 @@
 import { loadRateHistory, ratesOn } from "@/lib/rates";
 import Link from "next/link";
+import { AutoSelect } from "@/components/AutoSelect";
 import { displayName } from "@/lib/names";
 import { requireRole, STAFF, MANAGERS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +39,7 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
   ]);
   const took = new Map((takers ?? []).map((t) => [t.student_id as string, t.source as string]));
   const prevTest = testDates.find((d) => d < selected); // the list is newest first
+  const { data: selectedDay } = await supabase.from("calendar_days").select("learning_topic,sync_topic").eq("day", selected).maybeSingle();
   const closesOn = addDay(selected, settings.test_claim_days ?? 0);
   const closed = today > closesOn;
   const locked = false; // the test sheet can always be changed; the window only limits test-finger scans
@@ -45,19 +47,23 @@ export default async function TestsPage({ searchParams }: PageProps<"/tests">) {
   return (
     <>
       <PageTitle title="Test sheet" description="Tick who took each test. Scanning the test finger ticks a student by itself.">
-        <div className="flex flex-wrap gap-2">
-          {testDates.map((d) => (
-            <Link key={d} href={`/tests?date=${d}`} className={d === selected ? "btn" : "btn-secondary"}>
-              {formatDate(d, { month: "short", day: "numeric", year: "numeric" })}
-            </Link>
-          ))}
-        </div>
+        <form action="/tests" className="flex items-center gap-2">
+          <label className="text-sm font-semibold text-gray-700" htmlFor="test-date">Test</label>
+          <AutoSelect
+            id="test-date"
+            name="date"
+            defaultValue={selected}
+            className="input w-auto min-w-64 py-2 text-base"
+            options={testDates.map((d) => ({ value: d, label: formatDate(d, { year: "numeric" }) }))}
+          />
+        </form>
       </PageTitle>
       <Notice
         error={typeof sp.error === "string" ? sp.error : undefined}
         message={typeof sp.message === "string" ? sp.message : undefined}
       />
-      <h2 className="mb-2 text-lg font-semibold" dir="rtl">בחינה: {formatDate(selected, { year: "numeric" })}</h2>
+      <h2 className="mb-1 text-lg font-semibold" dir="rtl">בחינה: {formatDate(selected, { year: "numeric" })}</h2>
+      {(selectedDay?.learning_topic || selectedDay?.sync_topic) && <p className="mb-2 text-base text-gray-800" dir="rtl">{selectedDay.learning_topic || selectedDay.sync_topic}</p>}
       <p className="mb-4 text-sm text-gray-600">
         This test decides the rate for the nights since the previous test{prevTest ? `, from ${formatDate(addDay(prevTest, 1))}` : ""} up to the test.
         Students ticked here get ${nowRates.test_rate} a night for those nights, and are paid for the test night without clocking in.
