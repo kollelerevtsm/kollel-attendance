@@ -20,8 +20,12 @@ const NAME: Record<NightStatus, string> = {
 };
 /** Minutes as hours:minutes, e.g. 1:05. */
 const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-/** 24-hour clock time, which reads the same in a right-to-left line. */
-const clock = (iso: string, tz: string) => { const m = localParts(new Date(iso), tz).minutes; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+/** 12-hour clock time, e.g. 8:24 PM. */
+const clock = (iso: string, tz: string) => {
+  const m = localParts(new Date(iso), tz).minutes;
+  const h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
 
 interface Night {
   student_id: string; night: string; status: NightStatus; amount: number;
