@@ -9,6 +9,8 @@ import { displayName } from "@/lib/names";
 import { localParts, type NightStatus } from "@/lib/rules";
 import { paidNightsCheck } from "@/lib/payroll";
 import { PrintButton } from "@/components/PrintButton";
+import { nightsInfo } from "@/lib/hebrew";
+import { rulesFor, type DayType, type SpecialPeriod } from "@/lib/specialDays";
 import "./report.css";
 
 export const metadata = { title: "Attendance report" };
@@ -50,6 +52,17 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
       .gte("night", p.start).lte("night", p.end).order("night").order("student_id").range(a, b)),
     supabase.from("test_takers").select("student_id,test_date").gte("test_date", p.start).lte("test_date", p.end),
   ]);
+  // Special days get their name next to the date, e.g. "ב׳ מקץ, כ״ח כסלו / חנוכה".
+  const [{ data: types }, { data: specials }] = await Promise.all([
+    supabase.from("day_types").select("*"),
+    supabase.from("special_periods").select("*").lte("start_date", p.end).gte("end_date", p.start),
+  ]);
+  const info = nightsInfo(p.start, p.end, settings.off_holidays);
+  const special = (night: string): string | null => {
+    const t = rulesFor(night, settings, (types ?? []) as DayType[], (specials ?? []) as SpecialPeriod[]).type;
+    if (t?.name) return t.name;
+    return info.get(night)?.categories.includes("chanukah") ? "חנוכה" : null;
+  };
   const byStudent = new Map<string, Night[]>();
   for (const n of (nights.data ?? []) as Night[]) byStudent.set(n.student_id, [...(byStudent.get(n.student_id) ?? []), n]);
   const list = (students ?? []).filter((s) => (only ? s.id === only : byStudent.has(s.id)));
@@ -113,7 +126,7 @@ export default async function AttendanceReport({ params, searchParams }: PagePro
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.night} className={r.status === "missing_in" || r.status === "missing_out" ? "rep-row-miss" : ""}>
-                      <td className="whitespace-nowrap" style={{ textAlign: "right" }}>{formatDate(r.night)}</td>
+                      <td className="whitespace-nowrap" style={{ textAlign: "right" }}>{formatDate(r.night)}{special(r.night) ? <b> / {special(r.night)}</b> : null}</td>
                       <td className="whitespace-nowrap text-center" dir="ltr">{time(r.clock_in)}</td>
                       <td className="whitespace-nowrap text-center" dir="ltr">{time(r.clock_out)}</td>
                       <td className="text-center" dir="ltr">{onClock(r) ? hm(onClock(r)) : "—"}</td>
