@@ -38,6 +38,18 @@ export async function recalculate(start: string, end: string, client?: SupabaseC
   return { nights: r.nights, rows: r.rows.length };
 }
 
+/** The pay rules for each night: Settings, rates by date, then any special day's own rules on top. */
+export async function rulesLoader(start: string, end: string, client?: SupabaseClient) {
+  const supabase = client ?? (await createClient());
+  const settings = await getSettings(supabase);
+  const [types, periods, rateHistory] = await Promise.all([
+    supabase.from("day_types").select("*"),
+    supabase.from("special_periods").select("*").lte("start_date", end).gte("end_date", start),
+    loadRateHistory(supabase),
+  ]);
+  return (night: string) => rulesFor(night, { ...settings, ...ratesOn(night, settings, rateHistory) }, (types.data ?? []) as DayType[], (periods.data ?? []) as SpecialPeriod[]).rules;
+}
+
 /**
  * What the nights in APPROVED weeks would pay if worked out again now, without saving anything.
  * Used to find test top-ups: a test ticked after its nights were approved or paid.
