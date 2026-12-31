@@ -8,6 +8,8 @@ import { listPeriods } from "@/lib/payroll";
 import { displayName } from "@/lib/names";
 import { localParts, minutesToLabel, type NightStatus } from "@/lib/rules";
 import { Notice, PageTitle } from "@/components/Notice";
+import { nightsInfo } from "@/lib/hebrew";
+import { rulesFor, type DayType, type SpecialPeriod } from "@/lib/specialDays";
 import { AutoSelect } from "@/components/AutoSelect";
 import { StatusChip } from "@/components/StatusChip";
 import { StudentForm, type StudentRow } from "../StudentForm";
@@ -40,6 +42,17 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
     supabase.from("test_takers").select("test_date").eq("student_id", id).order("test_date", { ascending: false }).limit(5),
   ]);
   const nights = rows ?? [];
+  // Special days get their name next to the date, e.g. "/ חנוכה".
+  const [{ data: types }, { data: specials }] = await Promise.all([
+    supabase.from("day_types").select("*"),
+    supabase.from("special_periods").select("*").lte("start_date", period.end).gte("end_date", period.start),
+  ]);
+  const info = nightsInfo(period.start, period.end, settings.off_holidays);
+  const special = (night: string): string | null => {
+    const t = rulesFor(night, settings, (types ?? []) as DayType[], (specials ?? []) as SpecialPeriod[]).type;
+    if (t?.name) return t.name;
+    return info.get(night)?.categories.includes("chanukah") ? "חנוכה" : null;
+  };
   const paid = nights.filter((r) => Number(r.amount) > 0);
   const total = paid.reduce((sum, r) => sum + Number(r.amount), 0);
 
@@ -93,7 +106,8 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
             {nights.map((r) => (
               <tr key={r.night} className="border-b align-top last:border-0">
                 <td className="whitespace-nowrap px-3 py-2">
-                  <Link className="text-brand-700 hover:underline" href={`/attendance/night/${r.night}`}>{formatDate(r.night, { weekday: "short", month: "short", day: "numeric" })}</Link>
+                  <Link className="text-brand-700 hover:underline" href={`/attendance/night/${r.night}`} dir="rtl">{formatDate(r.night, { weekday: "short", month: "short", day: "numeric" })}</Link>
+                  {special(r.night) && <span className="font-bold text-gold-400" dir="rtl"> / {special(r.night)}</span>}
                 </td>
                 <td className="px-3 py-2">{time(r.clock_in)}</td>
                 <td className="px-3 py-2">{time(r.clock_out)}</td>
