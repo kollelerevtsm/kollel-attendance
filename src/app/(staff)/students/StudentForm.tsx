@@ -31,8 +31,10 @@ function Field({ name, label, defaultValue, required, type = "text", dir }: {
   );
 }
 
-export function StudentForm({ student, action, canEdit }: {
+export function StudentForm({ student, action, canEdit, today }: {
   student?: StudentRow;
+  /** For a new student: the start date filled in, today. */
+  today?: string;
   action: (fd: FormData) => Promise<void>;
   canEdit: boolean;
 }) {
@@ -49,7 +51,7 @@ export function StudentForm({ student, action, canEdit }: {
         </div>
         <Field name="father_name" label="Father's name" defaultValue={student?.father_name} dir="auto" />
         <Field name="father_in_law_name" label="Father-in-law's name" defaultValue={student?.father_in_law_name} dir="auto" />
-        <Field name="start_date" label="Start date" type="date" defaultValue={student?.start_date} />
+        <Field name="start_date" label="Start date" type="date" defaultValue={student?.start_date ?? today} />
         {student ? (
           <div>
             <label className="label" htmlFor="pin">PIN / scanner user ID</label>
